@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 
 import '../engine/sky_frame.dart';
 import '../theme/design_tokens.dart';
+import 'sky_globe_painter.dart';
 import 'sky_map_geometry.dart';
 import 'sky_map_painter.dart';
 
@@ -25,7 +26,8 @@ class _SkyMapViewState extends State<SkyMapView> {
   double _startZoom = 1.0;
   bool _grid = true;
   bool _labels = true;
-  bool _below = false;
+  bool _below = true;
+  bool _globe = true;
   String _placeKey = '';
   final GlobalKey _mapKey = GlobalKey();
   SkyBody? _body;
@@ -92,17 +94,35 @@ class _SkyMapViewState extends State<SkyMapView> {
     final RenderBox? box =
         _mapKey.currentContext?.findRenderObject() as RenderBox?;
     if (box == null) return;
-    final SkyCamera camera = SkyCamera(
-      azimuth: _az,
-      altitude: _alt,
-      size: box.size,
-      zoom: _zoom,
-    );
+    final SkyCamera? dome = _globe
+        ? null
+        : SkyCamera(
+            azimuth: _az,
+            altitude: _alt,
+            size: box.size,
+            zoom: _zoom,
+          );
+    final SkyGlobeCamera? globe = _globe
+        ? SkyGlobeCamera(
+            azimuth: _az,
+            altitude: _alt,
+            size: box.size,
+            zoom: _zoom,
+          )
+        : null;
+    Offset? project(double altitude, double azimuth) {
+      if (globe != null) {
+        final SkyProjected p = globe.project(altitude, azimuth);
+        return p.front ? p.offset : null;
+      }
+      return dome!.project(altitude, azimuth);
+    }
+
     SkyBody? bestBody;
     double bestBodyDistance = 26;
     for (final SkyBody body in widget.frame.bodies) {
       if (body.altitude < 0 && !_below) continue;
-      final Offset? p = camera.project(body.altitude, body.azimuth);
+      final Offset? p = project(body.altitude, body.azimuth);
       if (p == null) continue;
       final double d = (p - local).distance;
       if (d < bestBodyDistance) {
@@ -115,7 +135,7 @@ class _SkyMapViewState extends State<SkyMapView> {
       double bestStarDistance = 18;
       for (final SkyStar star in widget.frame.stars) {
         if (star.altitude < 0 && !_below) continue;
-        final Offset? p = camera.project(star.altitude, star.azimuth);
+        final Offset? p = project(star.altitude, star.azimuth);
         if (p == null) continue;
         final double d = (p - local).distance;
         if (d < bestStarDistance) {
@@ -156,15 +176,25 @@ class _SkyMapViewState extends State<SkyMapView> {
                 child: SizedBox.expand(
                   key: _mapKey,
                   child: CustomPaint(
-                    painter: SkyMapPainter(
-                      frame: widget.frame,
-                      cameraAz: _az,
-                      cameraAlt: _alt,
-                      zoom: _zoom,
-                      showGrid: _grid,
-                      showLabels: _labels,
-                      showBelowHorizon: _below,
-                    ),
+                    painter: _globe
+                        ? SkyGlobePainter(
+                            frame: widget.frame,
+                            cameraAz: _az,
+                            cameraAlt: _alt,
+                            zoom: _zoom,
+                            showGrid: _grid,
+                            showLabels: _labels,
+                            showBelowHorizon: _below,
+                          )
+                        : SkyMapPainter(
+                            frame: widget.frame,
+                            cameraAz: _az,
+                            cameraAlt: _alt,
+                            zoom: _zoom,
+                            showGrid: _grid,
+                            showLabels: _labels,
+                            showBelowHorizon: _below,
+                          ),
                   ),
                 ),
               ),
@@ -198,6 +228,16 @@ class _SkyMapViewState extends State<SkyMapView> {
           spacing: AppSpace.xs,
           runSpacing: AppSpace.xs,
           children: <Widget>[
+            ChoiceChip(
+              label: const Text('ग्लोब'),
+              selected: _globe,
+              onSelected: (_) => setState(() => _globe = true),
+            ),
+            ChoiceChip(
+              label: const Text('डोम'),
+              selected: !_globe,
+              onSelected: (_) => setState(() => _globe = false),
+            ),
             FilterChip(
               label: const Text('ग्रिड'),
               selected: _grid,

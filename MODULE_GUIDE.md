@@ -130,13 +130,15 @@ where the dosha appears from the Lagna but not from the Moon.
 1. **ग्रह स्पष्ट** — true (स्पष्ट), mean (मध्यम), aphelion (मंदोच्च) and
    perihelion (शीघ्रोच्च) for the nine grahas plus Uranus/Neptune, with rashi,
    nakshatra/pada, gati, distance, declination and alt/az.
-2. **आकाश मानचित्र** — a location-aware 3D sky dome. `geoVector` → equatorial
-   of date → RA/Dec → local sidereal time → alt/az; a gnomonic projection with
-   drag/pinch, horizon, cardinal directions, zodiac belt, constellation lines,
-   bright stars, planets and the lagna crosshair. A **live mode** refreshes the
-   sky every 15 seconds without resetting the camera; the time slider and city
-   picker move it manually. Tap a body or star for its alt/az, and use the chips
-   to centre on the lagna or any planet.
+2. **आकाश मानचित्र** — a location-aware 3D sky map with two projections:
+   **ग्लोब** (orthographic, the whole celestial sphere at once; front bright,
+   back dimmed) and **डोम** (gnomonic, a limited field of view). Both use
+   `geoVector` → equatorial of date → RA/Dec → local sidereal time → alt/az,
+   with drag/pinch, horizon, cardinal directions, zodiac belt, constellation
+   lines, bright stars, planets and the lagna crosshair. A **live mode** refreshes
+   the sky every 15 seconds without resetting the camera; the time slider and
+   city picker move it manually. Tap a body or star for its alt/az, and use the
+   chips to centre on the lagna or any planet.
 3. **गणना** — ayanamsa, LST, obliquity, lagna and the model notes.
 
 Engine files:

@@ -124,7 +124,8 @@ class _SkyMapTabState extends State<SkyMapTab> {
             ],
             const SizedBox(height: AppSpace.xs),
             Text(
-              'सफेद बिंदु = चमकीले तारे · रंगीन गोले = ग्रह · पीली रेखा = क्रान्ति-वृत्त · '
+              'ग्लोब = पूरा आकाश (चमकीले = सामने, धुंधले = पीछे) · डोम = सीमित दृश्य · '
+              'सफेद बिंदु = तारे · रंगीन गोले = ग्रह · पीली रेखा = क्रान्ति-वृत्त · '
               'नीला क्रॉस = लग्न।',
               style: AppType.text.labelSmall?.copyWith(color: colors.onSurfaceVariant),
             ),

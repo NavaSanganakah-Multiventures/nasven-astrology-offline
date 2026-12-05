@@ -2,9 +2,11 @@
 
 **Status: PHASE 1 + 2 + 3 IMPLEMENTED.** The Research screen, graha spashta
 table, calculation tab, 3D sky map (planets, stars, horizon, lagna, drag/pinch,
-time slider, city picker), **live 15-second mode**, constellation lines, zodiac
-belt, tap-to-inspect and planet-centre chips are in the app. Phase 4 (AR,
-deep-sky objects, search) remains.
+time slider, city picker), **live 15-second mode**, **globe + dome modes**,
+constellation lines, zodiac belt, tap-to-inspect and planet-centre chips are in
+the app. The globe is an orthographic whole-sphere view (front bright, back
+dimmed); the dome is the gnomonic limited-field view. Phase 4 (AR, deep-sky
+objects, search) remains.
 
 ---
 

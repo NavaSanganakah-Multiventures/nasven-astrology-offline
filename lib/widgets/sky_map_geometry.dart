@@ -25,6 +25,67 @@ class SkyVector3 {
       );
 }
 
+class SkyProjected {
+  const SkyProjected(this.offset, this.depth);
+
+  final Offset offset;
+  final double depth;
+
+  bool get front => depth >= 0;
+}
+
+class SkyGlobeCamera {
+  SkyGlobeCamera({
+    required double azimuth,
+    required double altitude,
+    required this.size,
+    required this.zoom,
+  })  : center = _vec(altitude, azimuth),
+        right = _right(altitude, azimuth),
+        up = _up(altitude, azimuth);
+
+  final double zoom;
+  final Size size;
+  final SkyVector3 center, right, up;
+
+  double get radius => size.shortestSide * 0.46 * zoom;
+
+  SkyProjected project(double altitude, double azimuth) {
+    final SkyVector3 p = _vec(altitude, azimuth);
+    final double x = p.dot(right);
+    final double y = p.dot(up);
+    final double depth = p.dot(center);
+    return SkyProjected(
+      Offset(size.width / 2 + x * radius, size.height / 2 - y * radius),
+      depth,
+    );
+  }
+
+  static SkyVector3 _vec(double altitude, double azimuth) {
+    final double a = altitude * math.pi / 180.0;
+    final double z = azimuth * math.pi / 180.0;
+    return SkyVector3(
+      math.cos(a) * math.sin(z),
+      math.cos(a) * math.cos(z),
+      math.sin(a),
+    );
+  }
+
+  static SkyVector3 _right(double altitude, double azimuth) {
+    final SkyVector3 c = _vec(altitude, azimuth);
+    SkyVector3 r = c.cross(const SkyVector3(0, 0, 1));
+    if (r.length < 0.001) r = const SkyVector3(1, 0, 0);
+    return r.normalized;
+  }
+
+  static SkyVector3 _up(double altitude, double azimuth) {
+    final SkyVector3 c = _vec(altitude, azimuth);
+    SkyVector3 r = c.cross(const SkyVector3(0, 0, 1));
+    if (r.length < 0.001) r = const SkyVector3(1, 0, 0);
+    return r.cross(c).normalized;
+  }
+}
+
 class SkyCamera {
   SkyCamera({
     required double azimuth,
