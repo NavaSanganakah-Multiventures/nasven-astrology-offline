@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'clients_screen.dart';
 import 'live_gochar_screen.dart';
 import 'match_screen.dart';
-import 'reminders_screen.dart';
+import 'panchang_calendar_screen.dart';
 import 'settings_screen.dart';
 
 class HomeShellScreen extends StatefulWidget {
@@ -34,7 +34,7 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
           const ClientsScreen(),
           LiveGocharScreen(active: _currentIndex == 1),
           const MatchScreen(),
-          const RemindersScreen(),
+          const PanchangCalendarScreen(),
           const SettingsScreen(),
         ],
       ),
@@ -58,9 +58,9 @@ class _HomeShellScreenState extends State<HomeShellScreen> {
             label: 'मिलान',
           ),
           NavigationDestination(
-            icon: Icon(Icons.notifications_none),
-            selectedIcon: Icon(Icons.notifications),
-            label: 'स्मरण',
+            icon: Icon(Icons.calendar_month_outlined),
+            selectedIcon: Icon(Icons.calendar_month),
+            label: 'पंचांग',
           ),
           NavigationDestination(
             icon: Icon(Icons.settings_outlined),

@@ -1,11 +1,14 @@
 // अष्टकूट गुण मिलान — the 36-point match between two charts.
 //
 // Every koota states the rule it applied, so a jyotishi can argue with the
-// number instead of trusting a black box. All eight use only the Moon's rashi
-// and nakshatra, exactly as the classical method does.
+// number instead of trusting a black box. The tables live in
+// `gun_milan_tables.dart`; the edge cases are pinned in
+// `test/gun_milan_test.dart`.
 
 import 'constants.dart';
 import 'ephemeris.dart';
+
+part 'gun_milan_tables.dart';
 
 class KootaScore {
   const KootaScore({
@@ -39,78 +42,20 @@ class GunMilanResult {
   final bool mangalDoshaGirl;
 }
 
+enum _Relation { friend, neutral, enemy }
+
 class GunMilanEngine {
   const GunMilanEngine._();
-
-  static const List<String> _varnaName = <String>['ब्राह्मण', 'क्षत्रिय', 'वैश्य', 'शूद्र'];
-
-  // Moon-sign based groups.
-  static const List<int> _varnaByRashi = <int>[
-    1, 0, 2, 3, 1, 2, 3, 1, 0, 2, 3, 0, // मेष..मीन → 0 ब्राह्मण,1 क्षत्रिय,2 वैश्य,3 शूद्र
-  ];
-
-  static const List<int> _vashyaGroup = <int>[
-    0, 0, 1, 2, 3, 1, 1, 4, 1, 0, 1, 2,
-  ]; // 0 चतुष्पद, 1 मनुष्य, 2 जलचर, 3 वनचर, 4 कीट
-
-  static const List<String> _vashyaName = <String>['चतुष्पद', 'मनुष्य', 'जलचर', 'वनचर', 'कीट'];
-
-  // 14 yonis, assigned to the 27 nakshatras.
-  static const List<int> _yoniOfNakshatra = <int>[
-    0, 1, 2, 3, 4, 5, 6, 7, 7, 8, 8, 9, 10, 11,
-    11, 1, 2, 3, 4, 5, 6, 12, 12, 13, 13, 9, 10,
-  ];
-
-  static const List<String> _yoniName = <String>[
-    'अश्व', 'गज', 'मेष', 'सर्प', 'सिंह', 'श्वान', 'मार्जार',
-    'मूषक', 'गौ', 'बफ़ैला', 'व्याघ्र', 'मृग', 'वानर', 'नेवला',
-  ];
-
-  // Yoni compatibility: 14x14, 4 = best … 0 = enemy. Symmetric.
-  static const List<List<int>> _yoniMatrix = <List<int>>[
-    <int>[4, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1],
-    <int>[2, 4, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
-    <int>[2, 3, 4, 3, 2, 2, 2, 2, 3, 2, 2, 2, 2, 2],
-    <int>[2, 3, 3, 4, 2, 2, 2, 1, 2, 2, 2, 2, 2, 1],
-    <int>[2, 2, 2, 2, 4, 2, 2, 2, 2, 2, 2, 2, 2, 2],
-    <int>[2, 2, 2, 2, 2, 4, 2, 2, 2, 2, 2, 2, 1, 2],
-    <int>[2, 2, 2, 2, 2, 2, 4, 1, 2, 2, 2, 2, 2, 2],
-    <int>[2, 2, 2, 1, 2, 2, 1, 4, 2, 2, 2, 2, 2, 2],
-    <int>[1, 2, 3, 2, 2, 2, 2, 2, 4, 3, 3, 2, 2, 2],
-    <int>[1, 2, 2, 2, 2, 2, 2, 2, 3, 4, 3, 2, 2, 2],
-    <int>[1, 2, 2, 2, 2, 2, 2, 2, 3, 3, 4, 2, 2, 2],
-    <int>[1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 4, 2, 2],
-    <int>[1, 2, 2, 2, 2, 1, 2, 2, 2, 2, 2, 2, 4, 3],
-    <int>[1, 2, 2, 1, 2, 2, 2, 2, 2, 2, 2, 2, 3, 4],
-  ];
-
-  // Gana: 0 देव, 1 मनुष्य, 2 राक्षस, per nakshatra.
-  static const List<int> _ganaOfNakshatra = <int>[
-    0, 1, 2, 1, 0, 2, 0, 0, 2, 2, 1, 1, 0, 2,
-    2, 0, 2, 2, 1, 2, 0, 1, 0, 2, 1, 0, 0,
-  ];
-  static const List<String> _ganaName = <String>['देव', 'मनुष्य', 'राक्षस'];
-
-  // Nadi: 0 आदि, 1 मध्य, 2 अन्त्य, per nakshatra.
-  static const List<int> _nadiOfNakshatra = <int>[
-    0, 1, 2, 2, 1, 0, 0, 1, 2, 2, 1, 0, 2, 1,
-    0, 0, 1, 2, 2, 1, 0, 0, 1, 2, 2, 1, 0,
-  ];
-  static const List<String> _nadiName = <String>['आदि', 'मध्य', 'अन्त्य'];
-
-  static const List<String> _nakshatraNamesEn = <String>[
-    'Ashwini', 'Bharani', 'Krittika', 'Rohini', 'Mrigashira', 'Ardra', 'Punarvasu',
-    'Pushya', 'Ashlesha', 'Magha', 'Purva Phalguni', 'Uttara Phalguni', 'Hasta',
-    'Chitra', 'Swati', 'Vishakha', 'Anuradha', 'Jyeshtha', 'Mula', 'Purva Ashadha',
-    'Uttara Ashadha', 'Shravana', 'Dhanishta', 'Shatabhisha', 'Purva Bhadrapada',
-    'Uttara Bhadrapada', 'Revati',
-  ];
 
   static GunMilanResult calculate({
     required PlanetPosition boyMoon,
     required PlanetPosition girlMoon,
     required PlanetPosition boyMars,
     required PlanetPosition girlMars,
+    PlanetPosition? boyLagna,
+    PlanetPosition? girlLagna,
+    PlanetPosition? boyVenus,
+    PlanetPosition? girlVenus,
   }) {
     final List<KootaScore> kootas = <KootaScore>[];
 
@@ -127,42 +72,34 @@ class GunMilanEngine {
     // 2. वश्य (2)
     final int boyVashya = _vashyaGroup[boyMoon.rashi - 1];
     final int girlVashya = _vashyaGroup[girlMoon.rashi - 1];
-    final int vashyaScore = boyVashya == girlVashya ? 2 : (boyVashya == 1 || girlVashya == 1 ? 1 : 0);
     kootas.add(KootaScore(
       name: 'वश्य',
-      got: vashyaScore,
+      got: _vashyaScore(boyVashya, girlVashya),
       max: 2,
       detail: 'वर: ${_vashyaName[boyVashya]} · वधू: ${_vashyaName[girlVashya]}',
     ));
 
-    // 3. तारा (3)
-    int taraScore = 0;
-    final List<String> taraDetail = <String>[];
-    for (final List<int> pair in <List<int>>[
-      <int>[girlMoon.nakshatra, boyMoon.nakshatra],
-      <int>[boyMoon.nakshatra, girlMoon.nakshatra],
-    ]) {
-      int count = (pair[1] - pair[0]) % 27;
-      if (count < 0) count += 27;
-      final int rem = (count + 1) % 9;
-      final bool good = rem != 3 && rem != 5 && rem != 7;
-      if (good) taraScore += 1;
-      taraDetail.add(good ? 'शुभ' : 'अशुभ');
-    }
+    // 3. तारा (3) — 1 जन्म, 3 विपत, 5 प्रत्यरि, 7 वध are inauspicious.
+    final int girlToBoy = _taraRemainder(girlMoon.nakshatra, boyMoon.nakshatra);
+    final int boyToGirl = _taraRemainder(boyMoon.nakshatra, girlMoon.nakshatra);
+    final bool girlToBoyGood = _taraGood(girlToBoy);
+    final bool boyToGirlGood = _taraGood(boyToGirl);
     kootas.add(KootaScore(
       name: 'तारा',
-      got: taraScore + (taraScore == 2 ? 1 : 0),
+      got: girlToBoyGood && boyToGirlGood
+          ? 3
+          : (girlToBoyGood || boyToGirlGood ? 1 : 0),
       max: 3,
-      detail: 'वधू→वर ${taraDetail[0]} · वर→वधू ${taraDetail[1]}',
+      detail: 'वधू→वर ${girlToBoyGood ? 'शुभ' : 'अशुभ'} · '
+          'वर→वधू ${boyToGirlGood ? 'शुभ' : 'अशुभ'}',
     ));
 
     // 4. योनि (4)
     final int boyYoni = _yoniOfNakshatra[boyMoon.nakshatra - 1];
     final int girlYoni = _yoniOfNakshatra[girlMoon.nakshatra - 1];
-    final int yoniScore = _yoniMatrix[boyYoni][girlYoni];
     kootas.add(KootaScore(
       name: 'योनि',
-      got: yoniScore,
+      got: _yoniMatrix[boyYoni][girlYoni],
       max: 4,
       detail: 'वर: ${_yoniName[boyYoni]} · वधू: ${_yoniName[girlYoni]}',
     ));
@@ -170,16 +107,12 @@ class GunMilanEngine {
     // 5. ग्रह मैत्री (5)
     final String boyLord = rashiLordsHindi[boyMoon.rashi - 1];
     final String girlLord = rashiLordsHindi[girlMoon.rashi - 1];
-    final int maitri = boyLord == girlLord
-        ? 5
-        : (_friendly(boyLord, girlLord) && _friendly(girlLord, boyLord)
-            ? 5
-            : (_friendly(boyLord, girlLord) || _friendly(girlLord, boyLord) ? 4 : 3));
     kootas.add(KootaScore(
       name: 'ग्रह मैत्री',
-      got: maitri,
+      got: _maitriScore(boyLord, girlLord),
       max: 5,
-      detail: 'वर राशि स्वामी: $boyLord · वधू राशि स्वामी: $girlLord',
+      detail: 'वर: $boyLord (${_relationLabel(_relation(boyLord, girlLord))}) · '
+          'वधू: $girlLord (${_relationLabel(_relation(girlLord, boyLord))})',
     ));
 
     // 6. गण (6)
@@ -187,7 +120,9 @@ class GunMilanEngine {
     final int girlGana = _ganaOfNakshatra[girlMoon.nakshatra - 1];
     final int ganaScore = boyGana == girlGana
         ? 6
-        : ((boyGana == 0 && girlGana == 1) || (boyGana == 1 && girlGana == 0) ? 5 : 0);
+        : ((boyGana == 0 && girlGana == 1) || (boyGana == 1 && girlGana == 0)
+            ? 5
+            : 0);
     kootas.add(KootaScore(
       name: 'गण',
       got: ganaScore,
@@ -195,11 +130,12 @@ class GunMilanEngine {
       detail: 'वर: ${_ganaName[boyGana]} · वधू: ${_ganaName[girlGana]}',
     ));
 
-    // 7. भकूट (7)
+    // 7. भकूट (7) — 2/12, 5/9 and 6/8 are the dosha pairs.
     int gap = (boyMoon.rashi - girlMoon.rashi) % 12;
     if (gap < 0) gap += 12;
     gap += 1;
-    final bool bhakootDosha = gap == 6 || gap == 8 || gap == 5 || gap == 9 || gap == 2 || gap == 12;
+    final bool bhakootDosha =
+        gap == 2 || gap == 5 || gap == 6 || gap == 8 || gap == 9 || gap == 12;
     kootas.add(KootaScore(
       name: 'भकूट',
       got: bhakootDosha ? 0 : 7,
@@ -224,41 +160,111 @@ class GunMilanEngine {
     final int total = kootas.fold(0, (int a, KootaScore k) => a + k.got);
     final String verdict = total >= 28
         ? 'उत्तम मिलान'
-        : (total >= 18 ? 'शुभ मिलान' : (total >= 12 ? 'सामान्य — विचार करें' : 'कम मिलान'));
+        : (total >= 18
+            ? 'शुभ मिलान'
+            : (total >= 12 ? 'सामान्य — विचार करें' : 'कम मिलान'));
 
     return GunMilanResult(
       kootas: kootas,
       total: total,
       maxTotal: 36,
       verdict: verdict,
-      mangalDoshaBoy: _mangalDosha(boyMoon, boyMars),
-      mangalDoshaGirl: _mangalDosha(girlMoon, girlMars),
+      mangalDoshaBoy: _mangalDosha(boyMoon, boyMars, boyLagna, boyVenus),
+      mangalDoshaGirl: _mangalDosha(girlMoon, girlMars, girlLagna, girlVenus),
     );
   }
 
-  /// Mars in 1, 2, 4, 7, 8 or 12 from the Moon (or the lagna) is मंगल दोष.
-  static bool _mangalDosha(PlanetPosition moon, PlanetPosition mars) {
-    int gap = (mars.rashi - moon.rashi) % 12;
-    if (gap < 0) gap += 12;
-    gap += 1;
-    return gap == 1 || gap == 2 || gap == 4 || gap == 7 || gap == 8 || gap == 12;
+  /// Mars in 1, 2, 4, 7, 8 or 12 from the Lagna, the Moon or Venus.
+  static bool _mangalDosha(
+    PlanetPosition moon,
+    PlanetPosition mars, [
+    PlanetPosition? lagna,
+    PlanetPosition? venus,
+  ]) {
+    for (final PlanetPosition? base in <PlanetPosition?>[lagna, moon, venus]) {
+      if (base == null) continue;
+      int gap = (mars.rashi - base.rashi) % 12;
+      if (gap < 0) gap += 12;
+      gap += 1;
+      if (gap == 1 || gap == 2 || gap == 4 || gap == 7 || gap == 8 || gap == 12) {
+        return true;
+      }
+    }
+    return false;
   }
 
-  static const Map<String, List<String>> _friends = <String, List<String>>{
-    'सूर्य': <String>['चन्द्र', 'मंगल', 'गुरु'],
-    'चन्द्र': <String>['सूर्य', 'बुध'],
-    'मंगल': <String>['सूर्य', 'चन्द्र', 'गुरु'],
-    'बुध': <String>['सूर्य', 'शुक्र'],
-    'गुरु': <String>['सूर्य', 'चन्द्र', 'मंगल'],
-    'शुक्र': <String>['बुध', 'शनि'],
-    'शनि': <String>['बुध', 'शुक्र'],
-  };
+  static int _vashyaScore(int boy, int girl) {
+    if (boy == girl) return 2;
+    if (boy == 1 && (girl == 0 || girl == 2)) return 1;
+    if (girl == 1 && (boy == 0 || boy == 2)) return 1;
+    return 0;
+  }
 
-  static bool _friendly(String a, String b) => (_friends[a] ?? const <String>[]).contains(b);
+  /// Inclusive count from [fromNak] to [toNak], reduced to 1..9.
+  static int _taraRemainder(int fromNak, int toNak) {
+    int count = (toNak - fromNak) % 27;
+    if (count < 0) count += 27;
+    count += 1;
+    final int rem = count % 9;
+    return rem == 0 ? 9 : rem;
+  }
+
+  static bool _taraGood(int remainder) =>
+      remainder != 1 && remainder != 3 && remainder != 5 && remainder != 7;
+
+  static _Relation _relation(String from, String to) {
+    if (from == to) return _Relation.friend;
+    if ((_friends[from] ?? const <String>[]).contains(to)) {
+      return _Relation.friend;
+    }
+    if ((_enemies[from] ?? const <String>[]).contains(to)) {
+      return _Relation.enemy;
+    }
+    return _Relation.neutral;
+  }
+
+  static String _relationLabel(_Relation relation) => switch (relation) {
+        _Relation.friend => 'मित्र',
+        _Relation.neutral => 'सम',
+        _Relation.enemy => 'शत्रु',
+      };
+
+  static int _maitriScore(String boyLord, String girlLord) {
+    if (boyLord == girlLord) return 5;
+    final _Relation boySees = _relation(boyLord, girlLord);
+    final _Relation girlSees = _relation(girlLord, boyLord);
+    if (boySees == _Relation.friend && girlSees == _Relation.friend) return 5;
+    if (boySees == _Relation.neutral && girlSees == _Relation.neutral) return 3;
+    if (boySees == _Relation.enemy && girlSees == _Relation.enemy) return 0;
+    if (boySees == _Relation.enemy || girlSees == _Relation.enemy) return 1;
+    return 4;
+  }
+
+  /// Varna (0 ब्राह्मण … 3 शूद्र) for a moon-sign, 1..12. Public for tests.
+  static String varnaName(int rashi) {
+    if (rashi < 1 || rashi > 12) return '—';
+    return _varnaName[_varnaByRashi[rashi - 1]];
+  }
+
+  /// Gana of a nakshatra, 1..27. Public for tests.
+  static String ganaNameForNakshatra(int nakshatra) {
+    if (nakshatra < 1 || nakshatra > 27) return '—';
+    return _ganaName[_ganaOfNakshatra[nakshatra - 1]];
+  }
+
+  /// Yoni of a nakshatra, 1..27. Public for tests.
+  static String yoniNameForNakshatra(int nakshatra) {
+    if (nakshatra < 1 || nakshatra > 27) return '—';
+    return _yoniName[_yoniOfNakshatra[nakshatra - 1]];
+  }
 
   static String nakshatraNameEn(int nakshatra) =>
-      (nakshatra >= 1 && nakshatra <= 27) ? _nakshatraNamesEn[nakshatra - 1] : '—';
+      (nakshatra >= 1 && nakshatra <= 27)
+          ? _nakshatraNamesEn[nakshatra - 1]
+          : '—';
 
   static String nakshatraHindi(int nakshatra) =>
-      (nakshatra >= 1 && nakshatra <= 27) ? nakshatraNamesHindi[nakshatra - 1] : '—';
+      (nakshatra >= 1 && nakshatra <= 27)
+          ? nakshatraNamesHindi[nakshatra - 1]
+          : '—';
 }

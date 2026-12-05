@@ -2,8 +2,11 @@
 // Planetary daily velocity (Gati) & ecliptic latitude (Shar / Vikshepa).
 // NASVEN Jyotish Offline. Pure Dart. Rule 12 & Rule 17 compliant.
 
+import 'dart:convert';
+
 import '../data/app_database.dart';
 import '../data/client.dart';
+import '../data/geo_format.dart';
 import '../engine/chart_calculator.dart';
 import '../engine/constants.dart';
 import '../engine/ashtakavarga.dart';
@@ -16,6 +19,12 @@ import '../widgets/north_indian_chart.dart';
 
 class ReportGenerator {
   const ReportGenerator._();
+
+  /// Escapes user-entered text before it reaches the HTML report.
+  ///
+  /// A client called `A & B <Sons>` must not break the layout or inject a tag.
+  static String _e(Object? value) =>
+      const HtmlEscape(HtmlEscapeMode.element).convert('${value ?? ''}');
 
   static const _houseCenters = [
     [200, 88], [100, 40], [48, 88], [88, 200],
@@ -59,13 +68,13 @@ class ReportGenerator {
     required PanchangDetail panchang,
     required DashaTreeResult dasha,
   }) {
-    final profName = profile?.name ?? 'ज्योतिषाचार्य';
-    final firmName = profile?.firmName ?? 'वैदिक ज्योतिष परामर्श केंद्र';
-    final contact = [
+    final String profName = _e(profile?.name ?? 'ज्योतिषाचार्य');
+    final String firmName = _e(profile?.firmName ?? 'वैदिक ज्योतिष परामर्श केंद्र');
+    final String contact = _e([
       if (profile?.phone != null && profile!.phone!.isNotEmpty) 'दूरभाष: ${profile.phone}',
       if (profile?.email != null && profile!.email!.isNotEmpty) profile.email,
       if (profile?.address != null && profile!.address!.isNotEmpty) profile.address,
-    ].join(' · ');
+    ].join(' · '));
 
     final svg = buildNorthIndianSvg(chart, size: 300);
     final planetsRows = _buildPlanetsRows(chart);
@@ -76,7 +85,7 @@ class ReportGenerator {
 <html lang="hi">
 <head>
 <meta charset="utf-8">
-<title>${client.name} — जन्म कुण्डली रिपोर्ट</title>
+<title>${_e(client.name)} — जन्म कुण्डली रिपोर्ट</title>
 <style>
   @page { size: A4 portrait; margin: 12mm 10mm; }
   * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -117,16 +126,16 @@ class ReportGenerator {
   <div class="info-box">
     <div class="grid-2">
       <div class="col-1">
-        <div class="info-row"><span class="info-label">जातक का नाम:</span><span class="info-val">${client.name}</span></div>
-        <div class="info-row"><span class="info-label">जन्म तिथि:</span><span class="info-val">${client.dob}</span></div>
-        <div class="info-row"><span class="info-label">जन्म समय:</span><span class="info-val">${client.tob}</span></div>
-        <div class="info-row"><span class="info-label">पिता का नाम:</span><span class="info-val">${client.fatherName ?? '—'}</span></div>
+        <div class="info-row"><span class="info-label">जातक का नाम:</span><span class="info-val">${_e(client.name)}</span></div>
+        <div class="info-row"><span class="info-label">जन्म तिथि:</span><span class="info-val">${_e(client.dob)}</span></div>
+        <div class="info-row"><span class="info-label">जन्म समय:</span><span class="info-val">${_e(client.tob)}</span></div>
+        <div class="info-row"><span class="info-label">पिता का नाम:</span><span class="info-val">${_e(client.fatherName ?? '—')}</span></div>
       </div>
       <div class="col-1">
-        <div class="info-row"><span class="info-label">जन्म स्थान:</span><span class="info-val">${client.placeName}</span></div>
-        <div class="info-row"><span class="info-label">अक्षांश / रेखांश:</span><span class="info-val">${client.lat.toStringAsFixed(4)}° N, ${client.lon.toStringAsFixed(4)}° E</span></div>
-        <div class="info-row"><span class="info-label">टाइमज़ोन:</span><span class="info-val">UTC +${client.tzOffset}</span></div>
-        <div class="info-row"><span class="info-label">माता का नाम:</span><span class="info-val">${client.motherName ?? '—'}</span></div>
+        <div class="info-row"><span class="info-label">जन्म स्थान:</span><span class="info-val">${_e(client.placeName)}</span></div>
+        <div class="info-row"><span class="info-label">अक्षांश / रेखांश:</span><span class="info-val">${formatLatitude(client.lat)}, ${formatLongitude(client.lon)}</span></div>
+        <div class="info-row"><span class="info-label">टाइमज़ोन:</span><span class="info-val">${formatUtcOffset(client.tzOffset)}</span></div>
+        <div class="info-row"><span class="info-label">माता का नाम:</span><span class="info-val">${_e(client.motherName ?? '—')}</span></div>
       </div>
     </div>
   </div>
@@ -180,7 +189,7 @@ class ReportGenerator {
 
   <div class="foot">
     <div>
-      <div>${profile?.footerNote ?? '॥ सर्वे भवन्तु सुखिनः सर्वे सन्तु निरामयाः ॥'}</div>
+      <div>${_e(profile?.footerNote ?? '॥ सर्वे भवन्तु सुखिनः सर्वे सन्तु निरामयाः ॥')}</div>
       <div style="font-size: 7.5pt; color: #998877; margin-top: 1mm;">इंजन $engineVersion · NASVEN Jyotish Sovereign Offline Engine</div>
     </div>
     <div class="sign-box">
@@ -204,15 +213,15 @@ class ReportGenerator {
       final sharGatiStr = isLagna ? '—' : p.formattedSharGati;
 
       sb.writeln('''<tr>
-  <td><b>${p.nameHindi}</b></td>
-  <td>${p.rashiName}</td>
+  <td><b>${_e(p.nameHindi)}</b></td>
+  <td>${_e(p.rashiName)}</td>
   <td class="num">${p.formattedDegree}</td>
   <td class="num">$gatiStr</td>
   <td style="text-align:center;">$statusBadge</td>
   <td class="num">$sharStr</td>
   <td class="num">$sharGatiStr</td>
-  <td>${p.nakshatraName} (${p.pada})</td>
-  <td>${p.nakshatraLord}</td>
+  <td>${_e(p.nakshatraName)} (${p.pada})</td>
+  <td>${_e(p.nakshatraLord)}</td>
 </tr>''');
     }
     return sb.toString();
@@ -224,7 +233,7 @@ class ReportGenerator {
       final s = '${m.startDate.year}-${m.startDate.month.toString().padLeft(2, '0')}-${m.startDate.day.toString().padLeft(2, '0')}';
       final e = '${m.endDate.year}-${m.endDate.month.toString().padLeft(2, '0')}-${m.endDate.day.toString().padLeft(2, '0')}';
       sb.writeln('''<tr>
-  <td><b>${m.lordHindi} महादशा</b></td>
+  <td><b>${_e(m.lordHindi)} महादशा</b></td>
   <td>$s</td>
   <td>$e</td>
   <td class="num">${m.durationYears} वर्ष</td>
@@ -250,7 +259,7 @@ class ReportGenerator {
       final String name = chart.planets[id]?.nameHindi ?? id;
       final String r9 = d9.planets[id]?.rashiName ?? '—';
       final String r10 = d10.planets[id]?.rashiName ?? '—';
-      out.writeln('<tr><td>$name</td><td>$r9</td><td>$r10</td></tr>');
+      out.writeln('<tr><td>${_e(name)}</td><td>${_e(r9)}</td><td>${_e(r10)}</td></tr>');
     }
     out.writeln('</tbody></table>');
 
@@ -277,7 +286,7 @@ class ReportGenerator {
     } else {
       out.writeln('<table><thead><tr><th>योग</th><th>आधार</th></tr></thead><tbody>');
       for (final Yoga y in yogas) {
-        out.writeln('<tr><td>${y.name}</td><td>${y.detail}</td></tr>');
+        out.writeln('<tr><td>${_e(y.name)}</td><td>${_e(y.detail)}</td></tr>');
       }
       out.writeln('</tbody></table>');
     }
@@ -287,7 +296,7 @@ class ReportGenerator {
     out.writeln('<div class="sec-title">जैमिनी कारक</div>');
     out.writeln('<table><thead><tr><th>कारक</th><th>ग्रह</th><th>अर्थ</th></tr></thead><tbody>');
     for (final Karaka k in kr.karakas) {
-      out.writeln('<tr><td>${k.nameHindi}</td><td>${k.grahaHindi}</td><td>${k.meaning}</td></tr>');
+      out.writeln('<tr><td>${_e(k.nameHindi)}</td><td>${_e(k.grahaHindi)}</td><td>${_e(k.meaning)}</td></tr>');
     }
     out.writeln('</tbody></table>');
 

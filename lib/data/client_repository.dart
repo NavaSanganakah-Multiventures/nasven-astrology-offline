@@ -5,7 +5,16 @@
 import 'package:sqflite/sqflite.dart';
 import '../sync/outbox_recorder.dart';
 import 'app_database.dart';
+import 'chart_invalidation.dart';
+import 'chart_repository.dart';
 import 'client.dart';
+
+/// How the client list is ordered. Kept here so the SQL has one owner.
+enum ClientSort {
+  recent,
+  name,
+  dob,
+}
 
 class ClientRepository {
   ClientRepository([Database? db]) : _customDb = db;
@@ -17,6 +26,7 @@ class ClientRepository {
   Future<List<Client>> getClients({
     String search = '',
     bool showArchived = false,
+    ClientSort sort = ClientSort.recent,
   }) async {
     final db = await _db;
     final whereClauses = <String>[];
@@ -32,11 +42,17 @@ class ClientRepository {
       whereArgs.addAll([pattern, pattern, pattern]);
     }
 
+    final String orderBy = switch (sort) {
+      ClientSort.name => 'name COLLATE NOCASE ASC',
+      ClientSort.dob => 'dob DESC, name ASC',
+      ClientSort.recent => 'updated_at DESC, name ASC',
+    };
+
     final rows = await db.query(
       'clients',
       where: whereClauses.join(' AND '),
       whereArgs: whereArgs,
-      orderBy: 'updated_at DESC, name ASC',
+      orderBy: orderBy,
     );
 
     return rows.map(Client.fromRow).toList();
@@ -84,6 +100,15 @@ class ClientRepository {
     final db = await _db;
     final now = DateTime.now().toUtc().toIso8601String();
     final updated = client.copyWith(updatedAt: now);
+
+    // Read the old birth fields first: if they changed, every cached chart is
+    // now describing a different person and must be recomputed.
+    final oldRows = await db.query(
+      'clients',
+      where: 'id = ?',
+      whereArgs: [client.id],
+      limit: 1,
+    );
     final count = await db.update(
       'clients',
       updated.toRow(includeId: false),
@@ -99,6 +124,13 @@ class ClientRepository {
         createdAt: updated.createdAt,
         updatedAt: now,
       );
+      if (oldRows.isNotEmpty &&
+          ChartInvalidation.birthFieldsChanged(
+            oldRows.first,
+            updated.toRow(includeId: false),
+          )) {
+        await ChartRepository(db).markStaleForClient(client.id!);
+      }
     }
     return count;
   }

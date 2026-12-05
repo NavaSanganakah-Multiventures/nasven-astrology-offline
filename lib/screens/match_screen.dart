@@ -7,6 +7,8 @@ import '../engine/chart_calculator.dart';
 import '../engine/gun_milan.dart';
 import '../theme/app_theme.dart';
 import '../theme/design_tokens.dart';
+import '../widgets/client_picker.dart';
+import '../widgets/north_indian_chart.dart';
 import '../widgets/theme_toggle_button.dart';
 
 class MatchScreen extends StatefulWidget {
@@ -31,10 +33,12 @@ class _MatchScreenState extends State<MatchScreen> {
   }
 
   Future<void> _load() async {
-    final List<Client> list = await _repo.getClients(search: '', showArchived: false);
+    final List<Client> list =
+        await _repo.getClients(search: '', showArchived: false);
     if (mounted) {
       setState(() {
         _clients = list;
+        _charts.clear();
         _loading = false;
       });
     }
@@ -58,13 +62,18 @@ class _MatchScreenState extends State<MatchScreen> {
     final Client? boy = _boy;
     final Client? girl = _girl;
     if (boy == null || girl == null || boy.id == girl.id) return;
+    final ChartPayload boyChart = _chartOf(boy);
+    final ChartPayload girlChart = _chartOf(girl);
     setState(() {
-      _charts.clear();
       _result = GunMilanEngine.calculate(
-        boyMoon: _chartOf(boy).planets['moon']!,
-        girlMoon: _chartOf(girl).planets['moon']!,
-        boyMars: _chartOf(boy).planets['mars']!,
-        girlMars: _chartOf(girl).planets['mars']!,
+        boyMoon: boyChart.planets['moon']!,
+        girlMoon: girlChart.planets['moon']!,
+        boyMars: boyChart.planets['mars']!,
+        girlMars: girlChart.planets['mars']!,
+        boyLagna: boyChart.planets['lagna'],
+        girlLagna: girlChart.planets['lagna'],
+        boyVenus: boyChart.planets['venus'],
+        girlVenus: girlChart.planets['venus'],
       );
     });
   }
@@ -80,7 +89,9 @@ class _MatchScreenState extends State<MatchScreen> {
           children: <Widget>[
             HeroHeader(
               title: 'मिलान',
-              subtitle: _loading ? 'लोड हो रहा है…' : '${_clients.length} जातक में से दो चुनें',
+              subtitle: _loading
+                  ? 'लोड हो रहा है…'
+                  : '${_clients.length} जातक में से दो चुनें',
               trailing: const ThemeToggleButton(onHero: true),
             ),
             const SizedBox(height: AppSpace.md),
@@ -93,14 +104,32 @@ class _MatchScreenState extends State<MatchScreen> {
                     )
                   : Column(
                       children: <Widget>[
-                        _picker('वर (Boy)', _boy,
-                            (Client? c) => setState(() { _boy = c; _result = null; })),
+                        _picker(
+                            'वर (Boy)',
+                            _boy,
+                            (Client? c) => setState(() {
+                                  _boy = c;
+                                  _result = null;
+                                })),
                         const SizedBox(height: AppSpace.sm),
-                        _picker('वधू (Girl)', _girl,
-                            (Client? c) => setState(() { _girl = c; _result = null; })),
+                        _picker(
+                            'वधू (Girl)',
+                            _girl,
+                            (Client? c) => setState(() {
+                                  _girl = c;
+                                  _result = null;
+                                })),
+                        if (_boy != null &&
+                            _girl != null &&
+                            _boy!.id != _girl!.id) ...[
+                          const SizedBox(height: AppSpace.md),
+                          _pairCard(),
+                        ],
                         const SizedBox(height: AppSpace.md),
                         FilledButton(
-                          onPressed: (_boy != null && _girl != null && _boy!.id != _girl!.id)
+                          onPressed: (_boy != null &&
+                                  _girl != null &&
+                                  _boy!.id != _girl!.id)
                               ? _match
                               : null,
                           child: const Text('गुण मिलान करें'),
@@ -120,30 +149,67 @@ class _MatchScreenState extends State<MatchScreen> {
   Widget _picker(String label, Client? value, ValueChanged<Client?> onChanged) {
     final ColorScheme colors = Theme.of(context).colorScheme;
     return Card(
+      child: ListTile(
+        leading: Icon(
+          value == null ? Icons.person_search_outlined : Icons.person,
+          color: colors.primary,
+        ),
+        title:
+            Text(value?.name ?? 'जातक चुनें', style: AppType.text.titleSmall),
+        subtitle: Text(
+          value == null ? label : '$label · ${value.dob} · ${value.placeName}',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style:
+              AppType.text.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+        ),
+        trailing: Icon(Icons.search, color: colors.onSurfaceVariant),
+        onTap: () async {
+          final Client? picked =
+              await showClientPicker(context, _clients, title: label);
+          if (picked != null) onChanged(picked);
+        },
+      ),
+    );
+  }
+
+  Widget _pairCard() {
+    final Client boy = _boy!;
+    final Client girl = _girl!;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Expanded(child: _personCard('वर', boy, _chartOf(boy))),
+        const SizedBox(width: AppSpace.sm),
+        Expanded(child: _personCard('वधू', girl, _chartOf(girl))),
+      ],
+    );
+  }
+
+  Widget _personCard(String label, Client client, ChartPayload chart) {
+    final ColorScheme colors = Theme.of(context).colorScheme;
+    final moon = chart.planets['moon']!;
+    return Card(
       child: Padding(
-        padding: const EdgeInsets.all(AppSpace.md),
+        padding: const EdgeInsets.all(AppSpace.xs),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Text(label, style: AppType.text.labelSmall?.copyWith(color: colors.onSurfaceVariant)),
+            Text(
+              '$label: ${client.name}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppType.text.titleSmall,
+            ),
+            const SizedBox(height: 2),
+            Text(
+              '${moon.rashiName} · ${moon.nakshatraName} (${moon.pada})',
+              style: AppType.text.labelSmall
+                  ?.copyWith(color: colors.onSurfaceVariant),
+            ),
             const SizedBox(height: AppSpace.xs),
-            DropdownButtonHideUnderline(
-              child: DropdownButton<int>(
-                isExpanded: true,
-                value: value?.id,
-                hint: const Text('जातक चुनें'),
-                items: <DropdownMenuItem<int>>[
-                  for (final Client c in _clients)
-                    DropdownMenuItem<int>(
-                      value: c.id,
-                      child: Text('${c.name} · ${c.dob}', overflow: TextOverflow.ellipsis),
-                    ),
-                ],
-                onChanged: (int? id) {
-                  if (id == null) return onChanged(null);
-                  onChanged(_clients.firstWhere((Client c) => c.id == id));
-                },
-              ),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: NorthIndianChart(chart: chart, size: 150),
             ),
           ],
         ),
@@ -163,7 +229,8 @@ class _MatchScreenState extends State<MatchScreen> {
             child: Column(
               children: <Widget>[
                 Text('${r.total} / ${r.maxTotal} गुण',
-                    style: AppType.text.displaySmall?.copyWith(color: colors.primary)),
+                    style: AppType.text.displaySmall
+                        ?.copyWith(color: colors.primary)),
                 const SizedBox(height: AppSpace.xxs),
                 Text(r.verdict, style: AppType.text.titleSmall),
                 const SizedBox(height: AppSpace.sm),
@@ -182,7 +249,9 @@ class _MatchScreenState extends State<MatchScreen> {
                       child: Text(
                         'वर मंगल दोष: ${r.mangalDoshaBoy ? 'हाँ' : 'नहीं'}',
                         style: AppType.text.bodySmall?.copyWith(
-                          color: r.mangalDoshaBoy ? colors.error : colors.onSurfaceVariant,
+                          color: r.mangalDoshaBoy
+                              ? colors.error
+                              : colors.onSurfaceVariant,
                         ),
                       ),
                     ),
@@ -191,7 +260,9 @@ class _MatchScreenState extends State<MatchScreen> {
                         'वधू मंगल दोष: ${r.mangalDoshaGirl ? 'हाँ' : 'नहीं'}',
                         textAlign: TextAlign.right,
                         style: AppType.text.bodySmall?.copyWith(
-                          color: r.mangalDoshaGirl ? colors.error : colors.onSurfaceVariant,
+                          color: r.mangalDoshaGirl
+                              ? colors.error
+                              : colors.onSurfaceVariant,
                         ),
                       ),
                     ),
@@ -216,7 +287,8 @@ class _MatchScreenState extends State<MatchScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
-                            Text(r.kootas[i].name, style: AppType.text.titleSmall),
+                            Text(r.kootas[i].name,
+                                style: AppType.text.titleSmall),
                             Text(r.kootas[i].detail,
                                 style: AppType.text.bodySmall
                                     ?.copyWith(color: colors.onSurfaceVariant)),
@@ -228,7 +300,9 @@ class _MatchScreenState extends State<MatchScreen> {
                         style: AppType.text.titleSmall?.copyWith(
                           color: r.kootas[i].got == r.kootas[i].max
                               ? colors.tertiary
-                              : (r.kootas[i].got == 0 ? colors.error : colors.onSurface),
+                              : (r.kootas[i].got == 0
+                                  ? colors.error
+                                  : colors.onSurface),
                         ),
                       ),
                     ],
@@ -240,8 +314,10 @@ class _MatchScreenState extends State<MatchScreen> {
         ),
         const SizedBox(height: AppSpace.sm),
         Text(
-          'गुण मिलान केवल चन्द्र राशि और नक्षत्र पर आधारित है — निर्णय से पहले पूरी कुण्डली देखें।',
-          style: AppType.text.labelSmall?.copyWith(color: colors.onSurfaceVariant),
+          'गुण मिलान चन्द्र राशि/नक्षत्र और लग्न/चन्द्र/शुक्र से मंगल दोष पर आधारित है — '
+          'निर्णय से पहले पूरी कुण्डली देखें।',
+          style:
+              AppType.text.labelSmall?.copyWith(color: colors.onSurfaceVariant),
         ),
       ],
     );

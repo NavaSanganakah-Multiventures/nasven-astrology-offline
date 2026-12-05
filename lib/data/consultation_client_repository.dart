@@ -78,6 +78,29 @@ class ConsultationClientRepository {
     return (result.first['total'] as num).toInt();
   }
 
+  /// Total dakshina recorded for one client, in paise.
+  Future<int> getFeesForClient(int clientId) async {
+    final db = await _db;
+    final result = await db.rawQuery(
+      'SELECT SUM(fee_paise) AS total FROM consultations WHERE client_id = ?',
+      [clientId],
+    );
+    return (result.first['total'] as num?)?.toInt() ?? 0;
+  }
+
+  /// Dakshina for one client in [month] (a `YYYY-MM` prefix), in paise.
+  Future<int> getFeesForClientThisMonth(int clientId, DateTime month) async {
+    final db = await _db;
+    final String prefix = '${month.year.toString().padLeft(4, '0')}-'
+        '${month.month.toString().padLeft(2, '0')}%';
+    final result = await db.rawQuery(
+      'SELECT SUM(fee_paise) AS total FROM consultations '
+      'WHERE client_id = ? AND held_on LIKE ?',
+      [clientId, prefix],
+    );
+    return (result.first['total'] as num?)?.toInt() ?? 0;
+  }
+
   Future<List<Reminder>> getReminders({bool showDone = false}) async {
     final db = await _db;
     final rows = await db.query(

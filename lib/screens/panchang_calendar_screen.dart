@@ -4,10 +4,12 @@
 // dates, so this screen answers "what is the tithi/nakshatra on the 14th?" and
 // "which day this month is Ekadashi?" without leaving the app.
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../engine/muhurta.dart';
 import '../engine/panchang.dart';
+import '../engine/panchang_month.dart';
 import '../theme/design_tokens.dart';
 
 class PanchangCalendarScreen extends StatefulWidget {
@@ -54,19 +56,26 @@ class _PanchangCalendarScreenState extends State<PanchangCalendarScreen> {
 
   Future<void> _loadMonth() async {
     setState(() => _loadingMonth = true);
-    final int days = DateTime(_month.year, _month.month + 1, 0).day;
-    final List<_DayRow> rows = <_DayRow>[];
-    for (int d = 1; d <= days; d++) {
-      final DateTime day = DateTime(_month.year, _month.month, d);
-      final PanchangDetail p = _panchangFor(day);
-      rows.add(_DayRow(
-        day: day,
-        tithi: '${p.paksha} ${p.tithiName}',
-        nakshatra: p.nakshatraName,
-        vaar: p.vaarName,
-      ));
-    }
+    final List<Map<String, Object>> raw = await compute(
+      computeMonthPanchang,
+      <String, Object>{
+        'year': _month.year,
+        'month': _month.month,
+        'lat': _lat,
+        'lon': _lon,
+        'tz': _tz,
+      },
+    );
     if (!mounted) return;
+    final List<_DayRow> rows = <_DayRow>[
+      for (final Map<String, Object> r in raw)
+        _DayRow(
+          day: DateTime(_month.year, _month.month, r['day'] as int),
+          tithi: r['tithi'] as String,
+          nakshatra: r['nakshatra'] as String,
+          vaar: r['vaar'] as String,
+        ),
+    ];
     setState(() {
       _monthRows = rows;
       _loadingMonth = false;

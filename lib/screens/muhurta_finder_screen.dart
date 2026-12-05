@@ -166,14 +166,6 @@ class _MuhurtaFinderScreenState extends State<MuhurtaFinderScreen> {
                 _dayCard(),
                 const SizedBox(height: AppSpace.md),
                 _windowsCard(),
-                const SizedBox(height: AppSpace.sm),
-                Text(
-                  'नियम सरल शास्त्रीय हैं (वार + नक्षत्र + राहु/गुलिक वर्जन)। '
-                  'विवाह जैसे संस्कारों में लग्न, शुक्र-गुरु की स्थिति और पंचांग शुद्धि '
-                  'अलग से देखनी चाहिए।',
-                  style: AppType.text.labelSmall
-                      ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
-                ),
               ],
             ),
     );

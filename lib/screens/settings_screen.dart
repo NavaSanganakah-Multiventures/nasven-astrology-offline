@@ -1,6 +1,7 @@
 // Settings — appearance (light / dark / system), profile, backup and about.
 
 import 'package:flutter/material.dart';
+import '../app_info.dart';
 import '../data/app_database.dart';
 import '../theme/app_theme.dart';
 import '../theme/design_tokens.dart';
@@ -10,6 +11,7 @@ import 'gochar_calendar_screen.dart';
 import 'muhurta_finder_screen.dart';
 import 'panchang_calendar_screen.dart';
 import 'privacy_screen.dart';
+import 'reminders_screen.dart';
 import 'setup_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -60,7 +62,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   radius: 26,
                   backgroundColor: Colors.white.withValues(alpha: 0.18),
                   child: Text(
-                    (_profile?.name.isNotEmpty ?? false) ? _profile!.name[0] : 'ज',
+                    (_profile?.name.isNotEmpty ?? false)
+                        ? _profile!.name[0]
+                        : 'ज',
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 22,
@@ -74,13 +78,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       Text(_profile?.name ?? 'ज्योतिषी',
-                          style: AppType.text.titleMedium?.copyWith(color: Colors.white)),
+                          style: AppType.text.titleMedium
+                              ?.copyWith(color: Colors.white)),
                       Text(
                         (_profile?.firmName?.isNotEmpty ?? false)
                             ? _profile!.firmName!
                             : 'NASVEN ज्योतिष · ऑफ़लाइन',
-                        style: AppType.text.bodySmall
-                            ?.copyWith(color: Colors.white.withValues(alpha: 0.75)),
+                        style: AppType.text.bodySmall?.copyWith(
+                            color: Colors.white.withValues(alpha: 0.75)),
                       ),
                     ],
                   ),
@@ -141,6 +146,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
               MaterialPageRoute(builder: (_) => const GocharCalendarScreen()),
             ),
           ),
+          const SizedBox(height: AppSpace.xs),
+          _tile(
+            icon: Icons.notifications_active_outlined,
+            title: 'स्मरण और फ़ॉलो-अप',
+            subtitle: 'जन्मदिन, वर्षगाँठ और परामर्श फ़ॉलो-अप',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const RemindersScreen()),
+            ),
+          ),
           const SizedBox(height: AppSpace.lg),
           _sectionLabel('नीति'),
           _tile(
@@ -164,16 +178,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     children: <Widget>[
                       Icon(Icons.auto_awesome, size: 18, color: colors.primary),
                       const SizedBox(width: AppSpace.xs),
-                      Text('NASVEN ज्योतिष (ऑफ़लाइन)', style: AppType.text.titleSmall),
+                      Text('NASVEN ज्योतिष (ऑफ़लाइन)',
+                          style: AppType.text.titleSmall),
                     ],
                   ),
                   const SizedBox(height: AppSpace.xs),
                   Text(
-                    'संस्करण 0.4.0 (बिल्ड 4)\n'
+                    '${AppInfo.display}\n'
                     'शहर निर्देशिका: भारत के 7,000+ और विश्व के 29,000+ शहर।\n'
                     'वर्ग, अष्टकवर्ग, षड्बल, योग, कारक, मिलान, वर्षफल, उपाय सहित।\n'
                     'जातक का डेटा फ़ोन से बाहर नहीं जाता।',
-                    style: AppType.text.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+                    style: AppType.text.bodySmall
+                        ?.copyWith(color: colors.onSurfaceVariant),
                   ),
                 ],
               ),
@@ -186,7 +202,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Widget _sectionLabel(String text) => Padding(
-        padding: const EdgeInsets.fromLTRB(AppSpace.lg, 0, AppSpace.lg, AppSpace.xs),
+        padding:
+            const EdgeInsets.fromLTRB(AppSpace.lg, 0, AppSpace.lg, AppSpace.xs),
         child: Text(
           text,
           style: AppType.text.labelSmall?.copyWith(
@@ -207,11 +224,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
             builder: (context, mode, _) {
               return Column(
                 children: <Widget>[
-                  _modeTile(mode, ThemeMode.light, Icons.light_mode_rounded, 'लाइट',
-                      'दिन के काम के लिए साफ़ सफ़ेद'),
-                  _modeTile(mode, ThemeMode.dark, Icons.dark_mode_rounded, 'डार्क',
-                      'रात की बैठक के लिए आँखों को आराम'),
-                  _modeTile(mode, ThemeMode.system, Icons.brightness_auto_rounded, 'सिस्टम',
+                  _modeTile(mode, ThemeMode.light, Icons.light_mode_rounded,
+                      'लाइट', 'दिन के काम के लिए साफ़ सफ़ेद'),
+                  _modeTile(mode, ThemeMode.dark, Icons.dark_mode_rounded,
+                      'डार्क', 'रात की बैठक के लिए आँखों को आराम'),
+                  _modeTile(
+                      mode,
+                      ThemeMode.system,
+                      Icons.brightness_auto_rounded,
+                      'सिस्टम',
                       'फ़ोन की सेटिंग के अनुसार'),
                 ],
               );
@@ -222,21 +243,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _modeTile(
-      ThemeMode current, ThemeMode mode, IconData icon, String title, String subtitle) {
+  Widget _modeTile(ThemeMode current, ThemeMode mode, IconData icon,
+      String title, String subtitle) {
     final ColorScheme colors = Theme.of(context).colorScheme;
     final bool selected = current == mode;
     return Material(
-      color: selected ? colors.primary.withValues(alpha: 0.10) : Colors.transparent,
+      color: selected
+          ? colors.primary.withValues(alpha: 0.10)
+          : Colors.transparent,
       borderRadius: AppRadius.button,
       child: InkWell(
         borderRadius: AppRadius.button,
         onTap: () => ThemeController.instance.setMode(mode),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpace.sm, vertical: AppSpace.sm),
+          padding: const EdgeInsets.symmetric(
+              horizontal: AppSpace.sm, vertical: AppSpace.sm),
           child: Row(
             children: <Widget>[
-              Icon(icon, size: 20, color: selected ? colors.primary : colors.onSurfaceVariant),
+              Icon(icon,
+                  size: 20,
+                  color: selected ? colors.primary : colors.onSurfaceVariant),
               const SizedBox(width: AppSpace.sm),
               Expanded(
                 child: Column(
@@ -247,11 +273,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           color: selected ? colors.primary : colors.onSurface,
                         )),
                     Text(subtitle,
-                        style: AppType.text.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
+                        style: AppType.text.bodySmall
+                            ?.copyWith(color: colors.onSurfaceVariant)),
                   ],
                 ),
               ),
-              if (selected) Icon(Icons.check_circle_rounded, size: 20, color: colors.primary),
+              if (selected)
+                Icon(Icons.check_circle_rounded,
+                    size: 20, color: colors.primary),
             ],
           ),
         ),
@@ -291,7 +320,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     children: <Widget>[
                       Text(title, style: AppType.text.titleSmall),
                       Text(subtitle,
-                          style: AppType.text.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
+                          style: AppType.text.bodySmall
+                              ?.copyWith(color: colors.onSurfaceVariant)),
                     ],
                   ),
                 ),

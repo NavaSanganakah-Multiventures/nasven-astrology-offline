@@ -1,6 +1,9 @@
 # NASVEN Jyotish — Offline (Android) — PLAN
 
-**Status: PLANNED.** Planning document only. No app code yet.
+**Status: IMPLEMENTED (v1).** This is the original planning document; the app
+now lives in this repository. See `MODULE_GUIDE.md` for the implemented
+features and the current gaps. Cloud sync is built but hidden
+(`lib/sync/sync_feature.dart`), so the shipping build stays offline.
 
 A fully offline, NASVEN-branded Android app for practising astrologers. No
 login, no server, no network call. Sold as a one-time purchase. The astrologer's

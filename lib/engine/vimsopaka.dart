@@ -7,10 +7,13 @@
 import 'chart_calculator.dart';
 import 'varga.dart';
 
-/// Shodashavarga weights, summing to 20.
+/// Shodashavarga (sixteen-varga) weights, summing to 20.
+///
+/// D4 was missing from this table, so the total was 19.5 while the UI and the
+/// classical scheme both say 20. D4 (चतुर्थांश) carries 0.5.
 const Map<int, double> vimsopakaWeights = <int, double>{
-  1: 3.5, 2: 1.0, 3: 1.0, 7: 0.5, 9: 3.0, 10: 0.5, 12: 0.5, 16: 2.0,
-  20: 0.5, 24: 0.5, 27: 0.5, 30: 1.0, 40: 0.5, 45: 0.5, 60: 4.0,
+  1: 3.5, 2: 1.0, 3: 1.0, 4: 0.5, 7: 0.5, 9: 3.0, 10: 0.5, 12: 0.5,
+  16: 2.0, 20: 0.5, 24: 0.5, 27: 0.5, 30: 1.0, 40: 0.5, 45: 0.5, 60: 4.0,
 };
 
 const Map<String, List<int>> _ownSigns = <String, List<int>>{
@@ -24,11 +27,11 @@ const Map<String, List<int>> _ownSigns = <String, List<int>>{
 };
 
 const Map<String, int> _exaltation = <String, int>{
-  'sun': 1, 'moon': 2, 'mars': 10, 'mercury': 6, 'jupiter': 5, 'venus': 12, 'saturn': 7,
+  'sun': 1, 'moon': 2, 'mars': 10, 'mercury': 6, 'jupiter': 4, 'venus': 12, 'saturn': 7,
 };
 
 const Map<String, int> _debilitation = <String, int>{
-  'sun': 7, 'moon': 8, 'mars': 4, 'mercury': 12, 'jupiter': 11, 'venus': 6, 'saturn': 1,
+  'sun': 7, 'moon': 8, 'mars': 4, 'mercury': 12, 'jupiter': 10, 'venus': 6, 'saturn': 1,
 };
 
 /// Natural friends (स्वाभाविक मित्र) of each graha.
@@ -113,6 +116,10 @@ class VimsopakaEngine {
     if ((_enemies[graha] ?? const <String>[]).contains(lord)) return 0.25;
     return 0.5;
   }
+
+  /// Public form of the dignity rule, so the table can be tested directly.
+  static double dignityFactor(String graha, int rashi) =>
+      _dignityFactor(graha, rashi);
 
   static VimsopakaResult calculate(ChartPayload d1) {
     // One chart per varga, then read every graha from it.

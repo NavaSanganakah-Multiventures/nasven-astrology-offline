@@ -137,7 +137,7 @@ void main() {
       final engine = SyncEngine(
         transport: transport,
         queue: FakeQueue(pending: [row('a')], org: null),
-        config: const SyncConfig(),
+        config: const SyncConfig(isSyncEnabled: true),
       );
 
       final result = await engine.run();
@@ -148,7 +148,11 @@ void main() {
 
     test('pending rows are pushed and marked synced', () async {
       final queue = FakeQueue(pending: [row('a'), row('b')]);
-      final engine = SyncEngine(transport: FakeTransport(), queue: queue, config: const SyncConfig());
+      final engine = SyncEngine(
+        transport: FakeTransport(),
+        queue: queue,
+        config: const SyncConfig(isSyncEnabled: true),
+      );
 
       final result = await engine.run();
 
@@ -162,7 +166,7 @@ void main() {
       final engine = SyncEngine(
         transport: FakeTransport(reject: ['b']),
         queue: queue,
-        config: const SyncConfig(),
+        config: const SyncConfig(isSyncEnabled: true),
       );
 
       final result = await engine.run();
@@ -179,7 +183,7 @@ void main() {
       final engine = SyncEngine(
         transport: transport,
         queue: queue,
-        config: const SyncConfig(),
+        config: const SyncConfig(isSyncEnabled: true),
         batchSize: 50,
       );
 
@@ -194,7 +198,7 @@ void main() {
       final engine = SyncEngine(
         transport: FakeTransport(failPush: true),
         queue: queue,
-        config: const SyncConfig(),
+        config: const SyncConfig(isSyncEnabled: true),
       );
 
       final result = await engine.run();
@@ -209,7 +213,7 @@ void main() {
       final engine = SyncEngine(
         transport: FakeTransport(pullChanges: [row('remote-1')]),
         queue: queue,
-        config: const SyncConfig(),
+        config: const SyncConfig(isSyncEnabled: true),
       );
 
       final result = await engine.run();
@@ -224,7 +228,7 @@ void main() {
       final engine = SyncEngine(
         transport: FakeTransport(pullChanges: [row('x', updatedAt: '2026-11-22T05:00:00Z')]),
         queue: queue,
-        config: const SyncConfig(),
+        config: const SyncConfig(isSyncEnabled: true),
       );
 
       await engine.run();
@@ -248,7 +252,7 @@ void main() {
       final engine = SyncEngine(
         transport: FakeTransport(pullChanges: [remote]),
         queue: queue,
-        config: const SyncConfig(),
+        config: const SyncConfig(isSyncEnabled: true),
       );
 
       final result = await engine.run();
@@ -263,7 +267,7 @@ void main() {
       final engine = SyncEngine(
         transport: FakeTransport(pullChanges: [row('d', updatedAt: '2026-11-22T01:00:00Z', deleted: true)]),
         queue: queue,
-        config: const SyncConfig(),
+        config: const SyncConfig(isSyncEnabled: true),
       );
 
       await engine.run();
@@ -274,12 +278,20 @@ void main() {
     test('the server clock becomes the next `since`, and is sent back', () async {
       final queue = FakeQueue();
       final first = FakeTransport();
-      await SyncEngine(transport: first, queue: queue, config: const SyncConfig()).run();
+      await SyncEngine(
+        transport: first,
+        queue: queue,
+        config: const SyncConfig(isSyncEnabled: true),
+      ).run();
 
       expect(await queue.lastSyncedAt(), '2026-11-22T07:00:00Z');
 
       final second = FakeTransport();
-      await SyncEngine(transport: second, queue: queue, config: const SyncConfig()).run();
+      await SyncEngine(
+        transport: second,
+        queue: queue,
+        config: const SyncConfig(isSyncEnabled: true),
+      ).run();
       expect(second.lastSince, '2026-11-22T07:00:00Z');
     });
 
@@ -288,7 +300,7 @@ void main() {
       final engine = SyncEngine(
         transport: const UnconfiguredTransport(),
         queue: queue,
-        config: const SyncConfig(),
+        config: const SyncConfig(isSyncEnabled: true),
       );
 
       final result = await engine.run();

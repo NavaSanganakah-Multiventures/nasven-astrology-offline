@@ -7,6 +7,7 @@ import '../data/client_repository.dart';
 import '../theme/app_theme.dart';
 import '../theme/design_tokens.dart';
 import '../widgets/theme_toggle_button.dart';
+import 'chart_screen.dart';
 import 'client_detail_screen.dart';
 import 'client_form_screen.dart';
 import 'setup_screen.dart';
@@ -25,6 +26,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
   List<Client> _clients = <Client>[];
   bool _loading = true;
   bool _showArchived = false;
+  ClientSort _sort = ClientSort.recent;
   Timer? _debounce;
 
   @override
@@ -46,6 +48,7 @@ class _ClientsScreenState extends State<ClientsScreen> {
       final List<Client> list = await _repository.getClients(
         search: _searchController.text,
         showArchived: _showArchived,
+        sort: _sort,
       );
       if (mounted) setState(() => _clients = list);
     } finally {
@@ -87,10 +90,12 @@ class _ClientsScreenState extends State<ClientsScreen> {
               SliverFillRemaining(hasScrollBody: false, child: _emptyState())
             else
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(AppSpace.md, 0, AppSpace.md, 100),
+                padding:
+                    const EdgeInsets.fromLTRB(AppSpace.md, 0, AppSpace.md, 100),
                 sliver: SliverList.separated(
                   itemCount: _clients.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: AppSpace.xs),
+                  separatorBuilder: (_, __) =>
+                      const SizedBox(height: AppSpace.xs),
                   itemBuilder: (context, index) => _clientCard(_clients[index]),
                 ),
               ),
@@ -99,13 +104,20 @@ class _ClientsScreenState extends State<ClientsScreen> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () async {
-          final bool? added = await Navigator.of(context).push<bool>(
+          final Client? saved = await Navigator.of(context).push<Client>(
             MaterialPageRoute(builder: (_) => const ClientFormScreen()),
           );
-          if (added == true) await _loadClients();
+          if (saved == null) return;
+          await _loadClients();
+          if (!context.mounted || saved.id == null) return;
+          // Save once, see the kundli immediately.
+          await Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => ChartScreen(client: saved)),
+          );
+          await _loadClients(showSpinner: false);
         },
         icon: const Icon(Icons.person_add_alt_1),
-        label: const Text('नया जातक'),
+        label: const Text('नई कुण्डली'),
       ),
     );
   }
@@ -121,6 +133,30 @@ class _ClientsScreenState extends State<ClientsScreen> {
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
+          PopupMenuButton<ClientSort>(
+            tooltip: 'क्रम बदलें',
+            icon: const Icon(Icons.sort, color: Colors.white),
+            initialValue: _sort,
+            onSelected: (ClientSort value) {
+              setState(() => _sort = value);
+              _loadClients();
+            },
+            itemBuilder: (BuildContext context) =>
+                const <PopupMenuEntry<ClientSort>>[
+              PopupMenuItem<ClientSort>(
+                value: ClientSort.recent,
+                child: Text('हाल में देखे गए'),
+              ),
+              PopupMenuItem<ClientSort>(
+                value: ClientSort.name,
+                child: Text('नाम (A–Z)'),
+              ),
+              PopupMenuItem<ClientSort>(
+                value: ClientSort.dob,
+                child: Text('जन्म तिथि'),
+              ),
+            ],
+          ),
           IconButton(
             tooltip: _showArchived ? 'सक्रिय जातक' : 'संग्रहीत जातक',
             icon: Icon(
@@ -135,7 +171,8 @@ class _ClientsScreenState extends State<ClientsScreen> {
           const ThemeToggleButton(onHero: true),
           IconButton(
             tooltip: 'ज्योतिषी प्रोफ़ाइल',
-            icon: const Icon(Icons.account_circle_outlined, color: Colors.white),
+            icon:
+                const Icon(Icons.account_circle_outlined, color: Colors.white),
             onPressed: () async {
               await Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const SetupScreen()),
@@ -150,7 +187,8 @@ class _ClientsScreenState extends State<ClientsScreen> {
 
   Widget _searchField() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSpace.md, AppSpace.md, AppSpace.md, AppSpace.sm),
+      padding: const EdgeInsets.fromLTRB(
+          AppSpace.md, AppSpace.md, AppSpace.md, AppSpace.sm),
       child: TextField(
         controller: _searchController,
         textInputAction: TextInputAction.search,
@@ -202,7 +240,9 @@ class _ClientsScreenState extends State<ClientsScreen> {
             Text(
               searching
                   ? 'कोई जातक नहीं मिला'
-                  : (_showArchived ? 'कोई संग्रहीत जातक नहीं' : 'पहला जातक जोड़ें'),
+                  : (_showArchived
+                      ? 'कोई संग्रहीत जातक नहीं'
+                      : 'पहला जातक जोड़ें'),
               style: AppType.text.titleMedium,
               textAlign: TextAlign.center,
             ),
@@ -212,7 +252,8 @@ class _ClientsScreenState extends State<ClientsScreen> {
                   ? 'नाम की वर्तनी बदलकर देखें या खोज साफ़ करें।'
                   : 'जन्म विवरण भरने पर कुण्डली, दशा और पंचांग अपने आप बन जाएँगे।',
               textAlign: TextAlign.center,
-              style: AppType.text.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+              style: AppType.text.bodySmall
+                  ?.copyWith(color: colors.onSurfaceVariant),
             ),
           ],
         ),
@@ -222,15 +263,17 @@ class _ClientsScreenState extends State<ClientsScreen> {
 
   Widget _clientCard(Client client) {
     final ColorScheme colors = Theme.of(context).colorScheme;
-    final String initial = client.name.isNotEmpty ? client.name.characters.first : 'ज';
+    final String initial =
+        client.name.isNotEmpty ? client.name.characters.first : 'ज';
     final String? father = client.fatherName;
 
     return Card(
       child: InkWell(
         borderRadius: AppRadius.card,
+        // One tap opens the kundli — the thing an astrologer opens most.
         onTap: () async {
           await Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => ClientDetailScreen(clientId: client.id!)),
+            MaterialPageRoute(builder: (_) => ChartScreen(client: client)),
           );
           await _loadClients(showSpinner: false);
         },
@@ -245,10 +288,12 @@ class _ClientsScreenState extends State<ClientsScreen> {
                 decoration: BoxDecoration(
                   color: colors.primary.withValues(alpha: 0.10),
                   shape: BoxShape.circle,
-                  border: Border.all(color: colors.primary.withValues(alpha: 0.25)),
+                  border:
+                      Border.all(color: colors.primary.withValues(alpha: 0.25)),
                 ),
                 child: Text(initial,
-                    style: AppType.text.titleMedium?.copyWith(color: colors.primary)),
+                    style: AppType.text.titleMedium
+                        ?.copyWith(color: colors.primary)),
               ),
               const SizedBox(width: AppSpace.sm),
               Expanded(
@@ -264,7 +309,8 @@ class _ClientsScreenState extends State<ClientsScreen> {
                       '${client.placeName} · ${client.dob} · ${_shortTime(client.tob)}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: AppType.text.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+                      style: AppType.text.bodySmall
+                          ?.copyWith(color: colors.onSurfaceVariant),
                     ),
                     if (father != null && father.isNotEmpty) ...<Widget>[
                       const SizedBox(height: 2),
@@ -272,13 +318,25 @@ class _ClientsScreenState extends State<ClientsScreen> {
                         'आत्मज: $father',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: AppType.text.labelSmall?.copyWith(color: colors.onSurfaceVariant),
+                        style: AppType.text.labelSmall
+                            ?.copyWith(color: colors.onSurfaceVariant),
                       ),
                     ],
                   ],
                 ),
               ),
-              Icon(Icons.chevron_right, color: colors.onSurfaceVariant),
+              IconButton(
+                tooltip: 'जातक विवरण',
+                icon: Icon(Icons.info_outline, color: colors.onSurfaceVariant),
+                onPressed: () async {
+                  await Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => ClientDetailScreen(clientId: client.id!),
+                    ),
+                  );
+                  await _loadClients(showSpinner: false);
+                },
+              ),
             ],
           ),
         ),

@@ -1,6 +1,13 @@
 # NASVEN Jyotish — Offline (Android)
 
-**Status: PARTIAL.** The 9 v1 milestones are **IMPLEMENTED** and covered by tests. Rule 17 Sovereign Cloud Sync is **PARTIAL**: the envelope, the conflict law and the sync run are **IMPLEMENTED** and tested; storage wiring (schema v2 outbox) and the HTTP transport are **PLANNED** — no endpoint exists and the app still has no INTERNET permission. The report pipeline is **PARTIAL**: A4 HTML generation, the native print adapter and PDF-via-share-sheet are implemented; the ring on a physical device is still unverified (spike PR #213).
+**Status: v1 IMPLEMENTED.** The 9 v1 milestones are implemented and covered by
+tests. Rule 17 Sovereign Cloud Sync is **BUILT BUT HIDDEN**: the envelope, the
+conflict law, the sync run, the SQLite outbox and the HTTPS transport all exist
+and are tested, but `lib/sync/sync_feature.dart` keeps the UI off and the
+Android manifest carries no INTERNET permission, so the shipping build stays
+air-gapped. The report pipeline is **PARTIAL**: A4 HTML generation, the native
+print adapter and PDF-via-share-sheet are implemented; the ring on a physical
+device is still unverified (spike PR #213).
 
 Product: a fully offline, NASVEN-branded Android chart app sold to astrologers
 as a one-time purchase. No login, no server, no network call. The astrologer's
@@ -35,6 +42,9 @@ Plan: `PLAN.md` in this folder.
 | Client detail overview hub | `lib/screens/client_detail_screen.dart` |
 | Client test suite | `test/client_test.dart` |
 | North Indian Diamond Chart | `lib/widgets/north_indian_chart.dart` |
+| Gun Milan (Ashtakoota) engine + tables | `lib/engine/gun_milan.dart`, `lib/engine/gun_milan_tables.dart` |
+| Match screen + searchable client picker | `lib/screens/match_screen.dart`, `lib/widgets/client_picker.dart` |
+| Gun Milan edge-case tests | `test/gun_milan_test.dart` |
 | Seven-Tab Kundli Screen | `lib/screens/chart_screen.dart` |
 | Visual Chart Tab (D1, Moon, D9, Gochar) | `lib/screens/tabs/chart_view_tab.dart` |
 | Planetary Positions Tab | `lib/screens/tabs/grahas_tab.dart` |
@@ -45,7 +55,7 @@ Plan: `PLAN.md` in this folder.
 | Reminder model (followup, birthday) | `lib/data/reminder.dart` |
 | Consultation & reminder repository | `lib/data/consultation_client_repository.dart` |
 | Consultation entry form | `lib/screens/consultation_form_screen.dart` |
-| Reminders & followup hub | `lib/screens/reminders_screen.dart` |
+| Reminders & followup hub (Settings → स्मरण) | `lib/screens/reminders_screen.dart` |
 | Reminder alarm policy (what rings, when) | `lib/notifications/reminder_schedule.dart` |
 | Local notification scheduler | `lib/notifications/notification_service.dart` |
 | Reminder → alarm sync (on start and on change) | `lib/notifications/reminder_sync.dart` |
@@ -67,18 +77,48 @@ Plan: `PLAN.md` in this folder.
 | Backup & Sync settings hub | `lib/screens/backup_screen.dart` |
 | Backup, crypto & vault test suite | `test/backup_test.dart`, `test/backup_crypto_test.dart` |
 | Chart cache with staleness law | `lib/data/chart_repository.dart`, `lib/engine/chart_freshness.dart` |
+| Birth-edit chart invalidation | `lib/data/chart_invalidation.dart` |
 | Chart payload codec (store/read) | `lib/data/chart_codec.dart` |
-| Chart freshness & codec tests | `test/chart_freshness_test.dart`, `test/chart_codec_test.dart` |
+| Chart freshness, codec & cache tests | `test/chart_freshness_test.dart`, `test/chart_codec_test.dart`, `test/chart_invalidation_test.dart`, `test/repository_cache_test.dart` |
+| Coordinate / UTC-offset formatting | `lib/data/geo_format.dart` |
+| Month panchang isolate worker | `lib/engine/panchang_month.dart` |
+| Sync UI feature flag (off) | `lib/sync/sync_feature.dart` |
+| Version shown in Settings | `lib/app_info.dart` |
 | Rule 17 sync envelope (§4.1) | `lib/sync/sync_envelope.dart` |
 | Conflict resolution law (§4.3) | `lib/sync/conflict_resolver.dart` |
 | Sync run: push, pull, resolve | `lib/sync/sync_engine.dart` |
-| Transport interface (HTTP: PLANNED) | `lib/sync/sync_transport.dart` |
+| Transport interface + HTTPS transport (UI hidden) | `lib/sync/sync_transport.dart`, `lib/sync/http_sync_transport.dart` |
 | Sync envelope, conflict & engine tests | `test/sync_envelope_test.dart`, `test/sync_engine_test.dart` |
 | Modern Vedic Material 3 Theme | `lib/theme/app_theme.dart` |
 | Live Sky Gochar & Transit screen | `lib/screens/live_gochar_screen.dart` |
-| 4-Tab Bottom Navigation Shell | `lib/screens/home_shell_screen.dart` |
-| Theme & Gochar test suite | `test/theme_test.dart` |
-| CI | `.github/workflows/mobile.yml` |
+| 5-Tab Bottom Navigation Shell | `lib/screens/home_shell_screen.dart` |
+| Theme & Gochar tests | `test/theme_test.dart` |
+| Engine data guards | `test/vimsopaka_test.dart`, `test/ashtakavarga_test.dart`, `test/gun_milan_test.dart` |
+| CI | `.github/workflows/flutter.yml` |
+
+## Gun Milan rules
+
+`lib/engine/gun_milan.dart` follows the classical Ashtakoota:
+
+- **वर्ण** by element: fire → क्षत्रिय, earth → वैश्य, air → शूद्र, water →
+  ब्राह्मण. The groom's varna must be equal or higher.
+- **वश्य**: same group 2; मनुष्य with चतुष्पद/जलचर 1; everything else 0.
+- **तारा**: inclusive count from one nakshatra to the other, reduced to 1..9;
+  1, 3, 5 and 7 are inauspicious. Both directions good → 3, one → 1.
+- **ग्रह मैत्री**: friend/neutral/enemy in both directions, scoring 5/4/3/1/0.
+  The Moon-lord key must be `चंद्र` (anusvara), matching `rashiLordsHindi`;
+  mixing it with the graha's display name `चन्द्र` made every Moon relation
+  neutral.
+- **गण and योनि** use the standard 27-nakshatra mapping. The old tables had
+  Ardra and Swati in the wrong gana and most yonis shifted; the enemy pairs
+  (अश्व–महिष, गज–सिंह, मेष–वानर, सर्प–नकुल, श्वान–मृग, मार्जार–मूषक,
+  गौ–व्याघ्र) now score 0.
+- **भकूट and नाड़ी** use the standard tables.
+- **मंगल दोष** is checked from लग्न, चन्द्र and शुक्र, not the Moon alone.
+
+`test/gun_milan_test.dart` pins the edge cases: same nakshatra (जन्म तारा),
+Ashwini→Bharani, friend/neutral/enemy maitri, vashya mismatches, and a chart
+where the dosha appears from the Lagna but not from the Moon.
 
 ## Platform folders are generated, not committed
 
@@ -121,24 +161,36 @@ first APK is built.
    instead of restoring half a client list.
 5. **Money in integer paise.** Guarded by a test.
 6. **No sync columns.** Guarded by a test, so nobody adds `server_id` by habit.
+7. **A birth edit invalidates the chart cache.** `ClientRepository.updateClient`
+   marks the client's charts stale when `dob`, `tob`, `tz_offset`, `lat` or
+   `lon` changes, and `ChartRepository.loadFresh` ignores `is_stale = 1`.
+   Guarded by `test/chart_invalidation_test.dart` and
+   `test/repository_cache_test.dart`.
+8. **Android Auto Backup is off.** `android:allowBackup="false"` plus
+   `res/xml/data_extraction_rules.xml` keep client data out of cloud backup and
+   device-to-device transfer.
+9. **Cloud sync is hidden until it is real.** `SyncFeature.enabled = false`
+   keeps the login card out of the shipping build while the protocol and
+   transport remain tested.
 
 ## Milestones
 
-- All 9 v1 milestones IMPLEMENTED and verified by tests (35 tests passing).
+- All 9 v1 milestones IMPLEMENTED and verified by tests (111 tests passing).
 - Reminder alarms: IMPLEMENTED — local notifications at 09:00 on the due date,
   re-armed after reboot, rebuilt from the database on every start.
-- Rule 17 cloud sync: PARTIAL — protocol, conflict law and run loop implemented
-  and tested; storage wiring and HTTP transport PLANNED.
+- Rule 17 cloud sync: BUILT BUT HIDDEN — protocol, conflict law, run loop,
+  SQLite outbox and HTTPS transport implemented and tested; the UI flag is off
+  and the manifest has no INTERNET permission.
 
 ## Gates
 
-`flutter analyze`, `flutter test` — wired in CI. On 2026-11-22 both were run
-locally on Flutter 3.50.1 / Dart 3.14.0: `flutter test` = **35 passed**;
-`flutter analyze` = 0 errors, 0 warnings (25 `info`s, all the framework's
-`material.dart` → `material_ui` deprecation notice, app-wide and pre-existing).
-The schema itself was validated against
+`flutter analyze`, `flutter test` — wired in CI. On 2026-12-05 both were run
+locally on Flutter 3.50.1 / Dart 3.14.0: `flutter test` = **111 passed**;
+`flutter analyze` = **No issues found**. The schema itself was validated against
 SQLite before commit: applied cleanly, inserts succeeded, and the check
 constraints rejected a bad `chart_type`, a negative fee and a duplicate chart.
+`test/repository_cache_test.dart` now also exercises the real schema in an
+in-memory SQLite database.
 
 ## Rules that apply
 

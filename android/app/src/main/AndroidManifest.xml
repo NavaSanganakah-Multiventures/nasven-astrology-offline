@@ -7,10 +7,16 @@
          that true even if a future dependency tries to add the permission through
          its own library manifest: the merge is forced to drop it. -->
     <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove"/>
+    <!-- Client birth data and the encrypted backups must never leave the
+         device through Android Auto Backup or a device-to-device transfer.
+         The app already promises this in its privacy policy. -->
     <application
         android:label="NASVEN ज्योतिष"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules">
         <activity
             android:name=".MainActivity"
             android:exported="true"

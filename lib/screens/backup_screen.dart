@@ -4,6 +4,7 @@
 import 'package:flutter/material.dart';
 import '../data/backup_service.dart';
 import '../data/backup_vault.dart';
+import '../sync/sync_feature.dart';
 import '../widgets/cloud_sync_card.dart';
 import '../widgets/passphrase_prompt.dart';
 import 'backup_restore_flow.dart';
@@ -116,12 +117,14 @@ class _BackupScreenState extends State<BackupScreen> {
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                CloudSyncCard(
-                  config: _config,
-                  onToggleSync: _toggleSync,
-                  onDataSynced: _load,
-                ),
-                const SizedBox(height: 16),
+                if (SyncFeature.enabled) ...[
+                  CloudSyncCard(
+                    config: _config,
+                    onToggleSync: _toggleSync,
+                    onDataSynced: _load,
+                  ),
+                  const SizedBox(height: 16),
+                ],
                 _buildBackupCard(),
                 const SizedBox(height: 16),
                 _buildStatsCard(),

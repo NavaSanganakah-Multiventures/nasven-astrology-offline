@@ -8,12 +8,39 @@ Moon / D9), Vimshottari dasha, panchang, gochar, consultations, reminders and
 local PDF reports. **No login, no server, no network permission** — the
 astrologer's client data never leaves the phone.
 
+Built for speed: the main shell is **जातक · गोचर · मिलान · पंचांग · सेटिंग्स**,
+a jātak tap opens the kundli, and a new jātak opens its chart immediately. No
+learning/quiz layer, no cloud account — just the chart work.
+
+## Fast professional workflow
+
+- Tap a jātak → the kundli opens immediately; the info button opens the details.
+- Save a new jātak → the kundli opens without a second tap.
+- The chart screen carries print/PDF, natal gochar and analysis in its app bar.
+- Gun Milan has a searchable client picker and shows both kundlis side by side.
+
+## Gun Milan
+
+The Ashtakoota engine follows the classical rules: element-based varna, the
+strict vashya table, the four inauspicious taras (1/3/5/7), graha maitri with
+friend/neutral/enemy in both directions, the correct 27-nakshatra gana and yoni
+tables, bhakoot, nadi, and Mangal dosha from Lagna, Moon and Venus.
+`test/gun_milan_test.dart` covers the edge cases that used to be wrong.
+
 | | |
 |---|---|
 | Package | `com.nasven.astrology.offline` |
-| Version | `0.4.0+4` |
+| Version | `0.5.0+5` |
 | Stack | Flutter 3.50.1 / Dart 3.5+, sqflite |
 | Min Android | see `android/app/build.gradle.kts` |
+| Gates | `flutter analyze` clean · `flutter test` 111 passing |
+
+Cloud sync is **not shipped** in this build: `lib/sync/sync_feature.dart` keeps
+the Rule 17 card hidden and the Android manifest carries no INTERNET
+permission. The protocol, conflict law and transport stay in the repository for
+a future release that adds the permission, an endpoint and an updated privacy
+policy. Android Auto Backup is disabled, so client data cannot leave the phone
+through a Google Drive backup either.
 
 ## Build
 

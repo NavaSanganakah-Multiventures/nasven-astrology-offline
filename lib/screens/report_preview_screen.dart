@@ -23,6 +23,7 @@ class ReportPreviewScreen extends StatefulWidget {
 
 class _ReportPreviewScreenState extends State<ReportPreviewScreen> {
   bool _loading = true;
+  String? _error;
   String? _html;
   AstrologerProfile? _profile;
   ChartPayload? _chart;
@@ -36,10 +37,22 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen> {
   }
 
   Future<void> _generate() async {
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
       final prof = await AppDatabase.instance.loadProfile();
-      final utc = widget.client.toUtcDateTime();
+      final DateTime? utc = widget.client.tryToUtcDateTime();
+      if (utc == null) {
+        if (mounted) {
+          setState(() {
+            _error =
+                'जन्म तिथि या समय अमान्य है — कृपया जातक का विवरण सुधारें।';
+          });
+        }
+        return;
+      }
       final chart = ChartCalculator.computeChart(
         type: ChartType.d1,
         utcTime: utc,
@@ -50,6 +63,7 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen> {
         utcTime: utc,
         latitude: widget.client.lat,
         longitude: widget.client.lon,
+        tzOffsetHours: widget.client.tzOffset,
       );
       final moonLon = chart.planets['moon']?.nirayanaLon ?? 0.0;
       final dasha = DashaEngine.calculateVimshottari(
@@ -79,23 +93,25 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen> {
     }
   }
 
+  /// One safe, Devanagari-aware base name for print, PDF share and HTML save.
+  String get _fileBase =>
+      ReportFileName.build(clientName: widget.client.name, on: DateTime.now());
+
   Future<void> _handlePrint() async {
     final html = _html;
     if (html == null) return;
 
-    final printed = await PlatformPrinter.printHtml(
-      html,
-      title: '${widget.client.name}_Kundali',
-    );
+    final printed = await PlatformPrinter.printHtml(html, title: _fileBase);
 
     if (!printed && mounted) {
       final path = await PlatformPrinter.saveHtmlToFile(
         html: html,
-        filename: '${widget.client.name}_Kundali',
+        filename: _fileBase,
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('प्रिंटर उपलब्ध नहीं है। HTML सहेजा गया: $path')),
+        SnackBar(
+            content: Text('प्रिंटर उपलब्ध नहीं है। HTML सहेजा गया: $path')),
       );
     }
   }
@@ -104,11 +120,8 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen> {
     final html = _html;
     if (html == null) return;
 
-    final filename = ReportFileName.build(
-      clientName: widget.client.name,
-      on: DateTime.now(),
-    );
-    final shared = await PlatformPrinter.sharePdf(html: html, filename: filename);
+    final shared =
+        await PlatformPrinter.sharePdf(html: html, filename: _fileBase);
     if (!mounted) return;
     if (!shared) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -123,7 +136,7 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen> {
 
     final path = await PlatformPrinter.saveHtmlToFile(
       html: html,
-      filename: '${widget.client.name}_Kundali',
+      filename: _fileBase,
     );
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -140,16 +153,23 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen> {
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                _buildHeaderCard(),
-                const SizedBox(height: 16),
-                _buildActionButtons(),
-                const SizedBox(height: 16),
-                _buildPreviewDetails(),
-              ],
-            ),
+          : _error != null
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(_error!, textAlign: TextAlign.center),
+                  ),
+                )
+              : ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    _buildHeaderCard(),
+                    const SizedBox(height: 16),
+                    _buildActionButtons(),
+                    const SizedBox(height: 16),
+                    _buildPreviewDetails(),
+                  ],
+                ),
     );
   }
 
@@ -165,7 +185,8 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen> {
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
-            Icon(Icons.picture_as_pdf_outlined, size: 48, color: Theme.of(context).colorScheme.primary),
+            Icon(Icons.picture_as_pdf_outlined,
+                size: 48, color: Theme.of(context).colorScheme.primary),
             const SizedBox(height: 8),
             Text(
               '${widget.client.name} — A4 वैदिक कुण्डली',
@@ -174,7 +195,9 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen> {
             const SizedBox(height: 4),
             Text(
               '${_profile?.firmName ?? "वैदिक परामर्श केंद्र"} · ${_profile?.name ?? "ज्योतिषाचार्य"}',
-              style: TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.onSurfaceVariant),
+              style: TextStyle(
+                  fontSize: 13,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant),
             ),
           ],
         ),
@@ -183,10 +206,10 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen> {
   }
 
   Widget _buildActionButtons() => ReportActions(
-    onPrint: _handlePrint,
-    onSharePdf: _handleSharePdf,
-    onSaveHtml: _handleSaveHtml,
-  );
+        onPrint: _handlePrint,
+        onSharePdf: _handleSharePdf,
+        onSaveHtml: _handleSaveHtml,
+      );
 
   Widget _buildPreviewDetails() {
     final chart = _chart;
@@ -204,15 +227,19 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('रिपोर्ट सामग्री सारांश', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+            const Text('रिपोर्ट सामग्री सारांश',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
             const Divider(height: 16),
             _infoRow('लग्न राशि:', chart.houses[1]?.rashiName ?? '—'),
             _infoRow('तिथि:', '${panchang.paksha} ${panchang.tithiName}'),
             _infoRow('वार:', panchang.vaarName),
-            _infoRow('जन्म नक्षत्र:', '${panchang.nakshatraName} (चरण ${panchang.pada})'),
-            _infoRow('सूर्योदय / सूर्यास्त:', '${panchang.sunriseTime} / ${panchang.sunsetTime}'),
+            _infoRow('जन्म नक्षत्र:',
+                '${panchang.nakshatraName} (चरण ${panchang.pada})'),
+            _infoRow('सूर्योदय / सूर्यास्त:',
+                '${panchang.sunriseTime} / ${panchang.sunsetTime}'),
             _infoRow('प्रारंभिक महादशा:', _dasha?.startingLord ?? '—'),
-            _infoRow('प्रारूप:', 'A4 Portrait · Embedded SVG Kundli · Clean Tables'),
+            _infoRow(
+                'प्रारूप:', 'A4 Portrait · Embedded SVG Kundli · Clean Tables'),
           ],
         ),
       ),
@@ -225,7 +252,9 @@ class _ReportPreviewScreenState extends State<ReportPreviewScreen> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+          Text(label,
+              style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant)),
           Text(value, style: const TextStyle(fontWeight: FontWeight.w600)),
         ],
       ),

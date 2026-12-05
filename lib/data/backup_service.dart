@@ -11,7 +11,7 @@ import 'app_database.dart';
 
 class SyncConfig {
   const SyncConfig({
-    this.isSyncEnabled = true,
+    this.isSyncEnabled = false,
     this.serverUrl = 'https://api.nasven.com',
     this.lastSyncedAt,
   });
@@ -27,7 +27,9 @@ class SyncConfig {
   };
 
   static SyncConfig fromJson(Map<String, dynamic> json) => SyncConfig(
-    isSyncEnabled: json['is_sync_enabled'] as bool? ?? true,
+    // Default to off: the app must stay air-gapped unless the user opts in
+    // after the sync feature actually ships.
+    isSyncEnabled: json['is_sync_enabled'] as bool? ?? false,
     serverUrl: json['server_url'] as String? ?? 'https://api.nasven.com',
     lastSyncedAt: json['last_synced_at'] as String?,
   );
@@ -74,7 +76,13 @@ class BackupService {
 
   Future<Map<String, dynamic>> exportToJsonMap() async {
     final db = await _db;
-    final profile = await AppDatabase.instance.loadProfile();
+    // Read the profile through the same database handle, so a test or a
+    // custom database never silently exports the live profile.
+    final profileRows = await db.query(
+      'astrologer_profile',
+      where: 'id = 1',
+      limit: 1,
+    );
     final clientRows = await db.query('clients');
     final consultRows = await db.query('consultations');
     final reminderRows = await db.query('reminders');
@@ -83,26 +91,57 @@ class BackupService {
       'app': 'nasven_jyotish',
       'version': '1.0.0',
       'exported_at': DateTime.now().toUtc().toIso8601String(),
-      'profile': profile?.toRow(),
+      'profile': profileRows.isEmpty ? null : profileRows.first,
       'clients': clientRows,
       'consultations': consultRows,
       'reminders': reminderRows,
     };
   }
 
-  Future<String> exportToFile() async {
-    final data = await exportToJsonMap();
-    final dir = await getApplicationDocumentsDirectory();
-    final backupsDir = Directory(p.join(dir.path, 'backups'));
-    if (!await backupsDir.exists()) {
-      await backupsDir.create(recursive: true);
-    }
+  /// A restore must be idempotent: importing the same backup twice should not
+  /// double the consultation ledger or the reminder list.
+  static Future<bool> _consultationExists(
+    DatabaseExecutor db,
+    Map<String, Object?> row,
+  ) async {
+    final rows = await db.query(
+      'consultations',
+      columns: const <String>['id'],
+      where: 'client_id = ? AND held_on = ? AND mode = ? '
+          "AND COALESCE(subject, '') = ? AND COALESCE(notes, '') = ? "
+          "AND fee_paise = ? AND COALESCE(follow_up_on, '') = ? AND status = ?",
+      whereArgs: <Object?>[
+        row['client_id'],
+        row['held_on'],
+        row['mode'],
+        row['subject'] ?? '',
+        row['notes'] ?? '',
+        row['fee_paise'],
+        row['follow_up_on'] ?? '',
+        row['status'],
+      ],
+      limit: 1,
+    );
+    return rows.isNotEmpty;
+  }
 
-    final ts = DateTime.now().toIso8601String().replaceAll(':', '-').split('.').first;
-    final filePath = p.join(backupsDir.path, 'nasven_jyotish_backup_$ts.json');
-    final file = File(filePath);
-    await file.writeAsString(jsonEncode(data));
-    return filePath;
+  static Future<bool> _reminderExists(
+    DatabaseExecutor db,
+    Map<String, Object?> row,
+  ) async {
+    final rows = await db.query(
+      'reminders',
+      columns: const <String>['id'],
+      where: "client_id IS ? AND due_on = ? AND kind = ? AND COALESCE(note, '') = ?",
+      whereArgs: <Object?>[
+        row['client_id'],
+        row['due_on'],
+        row['kind'],
+        row['note'] ?? '',
+      ],
+      limit: 1,
+    );
+    return rows.isNotEmpty;
   }
 
   Future<ImportResult> importFromJsonMap(Map<String, dynamic> data) async {
@@ -156,6 +195,7 @@ class BackupService {
         final cleanRow = Map<String, Object?>.from(row)
           ..remove('id')
           ..['client_id'] = targetClientId;
+        if (await _consultationExists(txn, cleanRow)) continue;
         await txn.insert('consultations', cleanRow);
         conCount++;
       }
@@ -169,6 +209,7 @@ class BackupService {
         final cleanRow = Map<String, Object?>.from(row)
           ..remove('id')
           ..['client_id'] = targetClientId;
+        if (await _reminderExists(txn, cleanRow)) continue;
         await txn.insert('reminders', cleanRow);
         rCount++;
       }

@@ -3,6 +3,7 @@
 
 import 'package:flutter/material.dart';
 import '../../engine/chart_calculator.dart';
+import '../../engine/constants.dart';
 import '../../widgets/north_indian_chart.dart';
 
 class ChartViewTab extends StatelessWidget {
@@ -75,6 +76,8 @@ class ChartViewTab extends StatelessWidget {
         child: Column(
           children: [
             _buildRow(context, 'अयनांश (Ayanamsa)', 'चित्रापक्षीय लाहिरी (Chitra Lahiri)'),
+            const Divider(height: 12),
+            _buildRow(context, 'गणना इंजन (Engine)', engineVersion),
             const Divider(height: 12),
             _buildRow(context, 'प्रथम भाव (लग्न)', '$lagnaRashiName (राशि ${chart.lagnaRashi})'),
             const Divider(height: 12),

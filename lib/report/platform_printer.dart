@@ -62,8 +62,13 @@ class PlatformPrinter {
       await reportsDir.create(recursive: true);
     }
 
-    final safeName = filename.replaceAll(RegExp(r'[^\w\s\.-]'), '_');
-    final filePath = p.join(reportsDir.path, '$safeName.html');
+    // Preserve Unicode (Devanagari names must survive) and only strip what a
+    // file system or a share sheet cannot carry.
+    final safeName = filename.replaceAll(RegExp(r'[\\/:*?"<>|\x00-\x1F]'), '_');
+    final base = safeName.toLowerCase().endsWith('.html')
+        ? safeName.substring(0, safeName.length - 5)
+        : safeName;
+    final filePath = p.join(reportsDir.path, '$base.html');
     final file = File(filePath);
     await file.writeAsString(html);
     return filePath;

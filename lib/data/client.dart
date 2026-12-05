@@ -118,6 +118,20 @@ class Client {
     updatedAt: updatedAt ?? this.updatedAt,
   );
 
+  /// A safe form of [toUtcDateTime] for legacy rows whose `dob`/`tob` may not
+  /// match the current format. Returns null instead of throwing.
+  DateTime? tryToUtcDateTime() {
+    try {
+      return toUtcDateTime();
+    } on FormatException {
+      return null;
+    } on RangeError {
+      return null;
+    } on ArgumentError {
+      return null;
+    }
+  }
+
   /// Converts the local date and time of birth into a UTC DateTime object
   /// using the recorded [tzOffset].
   DateTime toUtcDateTime() {

@@ -85,7 +85,7 @@ class _ConsultationFormScreenState extends State<ConsultationFormScreen> {
       }
 
       final feeRupees = double.tryParse(_feeController.text.trim()) ?? 0.0;
-      final feePaise = (feeRupees * 100).round();
+      final feePaise = (feeRupees * 100).round().clamp(0, 2147483647).toInt();
 
       final c = Consultation(
         clientId: widget.clientId,
@@ -101,6 +101,12 @@ class _ConsultationFormScreenState extends State<ConsultationFormScreen> {
 
       await _repository.insertConsultation(c);
       if (mounted) Navigator.of(context).pop(true);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('परामर्श सहेजा नहीं गया: $e')),
+        );
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -178,6 +184,14 @@ class _ConsultationFormScreenState extends State<ConsultationFormScreen> {
                       prefixText: '₹ ',
                       border: OutlineInputBorder(),
                     ),
+                    validator: (String? value) {
+                      final String raw = value?.trim() ?? '';
+                      if (raw.isEmpty) return null;
+                      final double? fee = double.tryParse(raw);
+                      if (fee == null) return 'संख्या दें';
+                      if (fee < 0) return 'ऋणात्मक शुल्क नहीं';
+                      return null;
+                    },
                   ),
                 ),
                 const SizedBox(width: 8),

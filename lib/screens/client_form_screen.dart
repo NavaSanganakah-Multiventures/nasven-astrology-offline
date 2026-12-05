@@ -43,19 +43,37 @@ class _ClientFormScreenState extends State<ClientFormScreen> {
     _nameController = TextEditingController(text: c?.name ?? '');
     _fatherController = TextEditingController(text: c?.fatherName ?? '');
     _motherController = TextEditingController(text: c?.motherName ?? '');
-    _grandfatherController = TextEditingController(text: c?.grandfatherName ?? '');
-    _placeController = TextEditingController(text: c?.placeName ?? 'उज्जैन, मध्य प्रदेश');
-    _latController = TextEditingController(text: (c?.lat ?? 23.1765).toString());
-    _lonController = TextEditingController(text: (c?.lon ?? 75.7885).toString());
-    _tzController = TextEditingController(text: (c?.tzOffset ?? 5.5).toString());
+    _grandfatherController =
+        TextEditingController(text: c?.grandfatherName ?? '');
+    _placeController =
+        TextEditingController(text: c?.placeName ?? 'उज्जैन, मध्य प्रदेश');
+    _latController =
+        TextEditingController(text: (c?.lat ?? 23.1765).toString());
+    _lonController =
+        TextEditingController(text: (c?.lon ?? 75.7885).toString());
+    _tzController =
+        TextEditingController(text: (c?.tzOffset ?? 5.5).toString());
     _descController = TextEditingController(text: c?.description ?? '');
     _gender = c?.gender ?? 'male';
 
     if (c != null) {
-      final dParts = c.dob.split('-').map(int.parse).toList();
-      _dob = DateTime(dParts[0], dParts[1], dParts[2]);
-      final tParts = c.tob.split(':').map(int.parse).toList();
-      _tob = TimeOfDay(hour: tParts[0], minute: tParts[1]);
+      // Legacy rows may not match the current format; a malformed value must
+      // not crash the edit form.
+      final DateTime? parsedDate = DateTime.tryParse(c.dob);
+      if (parsedDate != null) {
+        _dob = DateTime(parsedDate.year, parsedDate.month, parsedDate.day);
+      }
+      final List<String> tParts = c.tob.split(':');
+      if (tParts.length >= 2) {
+        final int? hour = int.tryParse(tParts[0]);
+        final int? minute = int.tryParse(tParts[1]);
+        if (hour != null && minute != null) {
+          _tob = TimeOfDay(
+            hour: hour.clamp(0, 23).toInt(),
+            minute: minute.clamp(0, 59).toInt(),
+          );
+        }
+      }
     }
   }
 
@@ -65,9 +83,15 @@ class _ClientFormScreenState extends State<ClientFormScreen> {
   @override
   void dispose() {
     for (final c in [
-      _nameController, _fatherController, _motherController,
-      _grandfatherController, _placeController, _latController,
-      _lonController, _tzController, _descController,
+      _nameController,
+      _fatherController,
+      _motherController,
+      _grandfatherController,
+      _placeController,
+      _latController,
+      _lonController,
+      _tzController,
+      _descController,
     ]) {
       c.dispose();
     }
@@ -106,8 +130,10 @@ class _ClientFormScreenState extends State<ClientFormScreen> {
     setState(() => _saving = true);
 
     try {
-      final dobStr = '${_dob.year}-${_dob.month.toString().padLeft(2, '0')}-${_dob.day.toString().padLeft(2, '0')}';
-      final tobStr = '${_tob.hour.toString().padLeft(2, '0')}:${_tob.minute.toString().padLeft(2, '0')}:00';
+      final dobStr =
+          '${_dob.year}-${_dob.month.toString().padLeft(2, '0')}-${_dob.day.toString().padLeft(2, '0')}';
+      final tobStr =
+          '${_tob.hour.toString().padLeft(2, '0')}:${_tob.minute.toString().padLeft(2, '0')}:00';
 
       final client = Client(
         id: widget.client?.id,
@@ -127,24 +153,31 @@ class _ClientFormScreenState extends State<ClientFormScreen> {
         updatedAt: '',
       );
 
+      Client? saved;
       if (widget.client == null) {
-        await _repository.insertClient(client);
+        final int id = await _repository.insertClient(client);
+        saved = await _repository.getClient(id);
       } else {
         await _repository.updateClient(client);
+        if (client.id != null) {
+          saved = await _repository.getClient(client.id!);
+        }
       }
 
-      if (mounted) Navigator.of(context).pop(true);
+      if (mounted) Navigator.of(context).pop(saved ?? client);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
   }
 
-  Widget _input(TextEditingController c, String l, {int lines = 1, String? Function(String?)? validator}) {
+  Widget _input(TextEditingController c, String l,
+      {int lines = 1, String? Function(String?)? validator}) {
     return TextFormField(
       controller: c,
       maxLines: lines,
       validator: validator,
-      decoration: InputDecoration(labelText: l, border: const OutlineInputBorder()),
+      decoration:
+          InputDecoration(labelText: l, border: const OutlineInputBorder()),
     );
   }
 
@@ -167,7 +200,9 @@ class _ClientFormScreenState extends State<ClientFormScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            _input(_nameController, 'जातक का नाम *', validator: (v) => (v == null || v.trim().isEmpty) ? 'नाम अनिवार्य है' : null),
+            _input(_nameController, 'जातक का नाम *',
+                validator: (v) =>
+                    (v == null || v.trim().isEmpty) ? 'नाम अनिवार्य है' : null),
             const SizedBox(height: 12),
             Row(
               children: [
@@ -181,10 +216,12 @@ class _ClientFormScreenState extends State<ClientFormScreen> {
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
               initialValue: _gender,
-              decoration: const InputDecoration(labelText: 'लिंग', border: OutlineInputBorder()),
+              decoration: const InputDecoration(
+                  labelText: 'लिंग', border: OutlineInputBorder()),
               items: const [
                 DropdownMenuItem(value: 'male', child: Text('पुरुष (Male)')),
-                DropdownMenuItem(value: 'female', child: Text('महिला (Female)')),
+                DropdownMenuItem(
+                    value: 'female', child: Text('महिला (Female)')),
                 DropdownMenuItem(value: 'other', child: Text('अन्य (Other)')),
               ],
               onChanged: (v) => setState(() => _gender = v),
@@ -214,7 +251,9 @@ class _ClientFormScreenState extends State<ClientFormScreen> {
               children: [
                 Expanded(
                   child: _input(_placeController, 'जन्म स्थान *',
-                      validator: (v) => (v == null || v.trim().isEmpty) ? 'जन्म स्थान अनिवार्य है' : null),
+                      validator: (v) => (v == null || v.trim().isEmpty)
+                          ? 'जन्म स्थान अनिवार्य है'
+                          : null),
                 ),
                 const SizedBox(width: 8),
                 Padding(
@@ -232,8 +271,10 @@ class _ClientFormScreenState extends State<ClientFormScreen> {
               builder: (context, constraints) {
                 final Widget lat = TextFormField(
                   controller: _latController,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: const InputDecoration(labelText: 'अक्षांश (Lat) *'),
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  decoration:
+                      const InputDecoration(labelText: 'अक्षांश (Lat) *'),
                   validator: (v) {
                     final double? d = double.tryParse(v ?? '');
                     if (d == null) return 'संख्या दें';
@@ -243,8 +284,10 @@ class _ClientFormScreenState extends State<ClientFormScreen> {
                 );
                 final Widget lon = TextFormField(
                   controller: _lonController,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: const InputDecoration(labelText: 'देशांतर (Lon) *'),
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  decoration:
+                      const InputDecoration(labelText: 'देशांतर (Lon) *'),
                   validator: (v) {
                     final double? d = double.tryParse(v ?? '');
                     if (d == null) return 'संख्या दें';
@@ -254,10 +297,13 @@ class _ClientFormScreenState extends State<ClientFormScreen> {
                 );
                 final Widget tz = TextFormField(
                   controller: _tzController,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
                   decoration: const InputDecoration(labelText: 'TZ (+5.5)'),
                   validator: (v) {
-                    if (v == null || v.trim().isEmpty) return null; // defaults to +5.5
+                    if (v == null || v.trim().isEmpty) {
+                      return null; // defaults to +5.5
+                    }
                     final double? d = double.tryParse(v);
                     if (d == null) return 'संख्या दें';
                     if (d < -12 || d > 14) return '-12 से 14 के बीच';

@@ -119,5 +119,51 @@ void main() {
       // Footer
       expect(html.contains('NASVEN Jyotish Sovereign Offline Engine'), isTrue);
     });
+
+    test('user-entered text is HTML-escaped', () {
+      const client = Client(
+        id: 2,
+        name: 'A & B <script>alert("x")</script>',
+        fatherName: 'P <Q>',
+        dob: '1995-01-01',
+        tob: '12:00:00',
+        tzOffset: 5.5,
+        placeName: 'X & Y',
+        lat: 23.1765,
+        lon: 75.7885,
+        createdAt: '2026-10-16T09:47:35Z',
+        updatedAt: '2026-10-16T09:47:35Z',
+      );
+
+      final DateTime utc = client.toUtcDateTime();
+      final ChartPayload chart = ChartCalculator.computeChart(
+        type: ChartType.d1,
+        utcTime: utc,
+        latitude: client.lat,
+        longitude: client.lon,
+      );
+      final PanchangDetail panchang = PanchangEngine.calculatePanchang(
+        utcTime: utc,
+        latitude: client.lat,
+        longitude: client.lon,
+      );
+      final DashaTreeResult dasha = DashaEngine.calculateVimshottari(
+        birthDateUtc: utc,
+        moonNirayanaLon: chart.planets['moon']!.nirayanaLon,
+      );
+
+      final String html = ReportGenerator.generateHtml(
+        client: client,
+        profile: null,
+        chart: chart,
+        panchang: panchang,
+        dasha: dasha,
+      );
+
+      expect(html.contains('<script>'), isFalse);
+      expect(html.contains('A &amp; B &lt;script&gt;'), isTrue);
+      expect(html.contains('P &lt;Q&gt;'), isTrue);
+      expect(html.contains('X &amp; Y'), isTrue);
+    });
   });
 }

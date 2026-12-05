@@ -10,6 +10,8 @@ import '../data/client.dart';
 import '../engine/chart_calculator.dart';
 import '../engine/dasha.dart';
 import '../engine/panchang.dart';
+import 'client_form_screen.dart';
+import 'report_preview_screen.dart';
 import 'tabs/chart_view_tab.dart';
 import 'tabs/dasha_tab.dart';
 import 'tabs/grahas_tab.dart';
@@ -33,6 +35,7 @@ class _ChartScreenState extends State<ChartScreen> {
   late final PanchangDetail _panchang;
   final _repo = ChartRepository();
   bool _loading = true;
+  String? _error;
 
   @override
   void initState() {
@@ -43,16 +46,26 @@ class _ChartScreenState extends State<ChartScreen> {
   /// Charts are cached per client and per engine build. A stored payload from
   /// another build is recomputed, never shown as if it were current.
   Future<void> _loadAll() async {
-    final birthUtc = widget.client.toUtcDateTime();
+    final DateTime? birthUtc = widget.client.tryToUtcDateTime();
+    if (birthUtc == null) {
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _error = 'जन्म तिथि या समय अमान्य है — कृपया जातक का विवरण सुधारें।';
+        });
+      }
+      return;
+    }
     final lat = widget.client.lat;
     final lon = widget.client.lon;
 
-    ChartPayload compute(ChartType type, {DateTime? at}) => ChartCalculator.computeChart(
-      type: type,
-      utcTime: at ?? birthUtc,
-      latitude: lat,
-      longitude: lon,
-    );
+    ChartPayload compute(ChartType type, {DateTime? at}) =>
+        ChartCalculator.computeChart(
+          type: type,
+          utcTime: at ?? birthUtc,
+          latitude: lat,
+          longitude: lon,
+        );
 
     Future<ChartPayload> resolve(ChartType type) async {
       final chart = compute(type);
@@ -103,6 +116,17 @@ class _ChartScreenState extends State<ChartScreen> {
     if (_loading) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
+    if (_error != null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('कुण्डली')),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(_error!, textAlign: TextAlign.center),
+          ),
+        ),
+      );
+    }
 
     return DefaultTabController(
       length: 7,
@@ -110,6 +134,33 @@ class _ChartScreenState extends State<ChartScreen> {
         appBar: AppBar(
           title: Text('${widget.client.name} — कुण्डली'),
           actions: <Widget>[
+            IconButton(
+              tooltip: 'जन्म विवरण सुधारें',
+              icon: const Icon(Icons.edit_outlined),
+              onPressed: () async {
+                final Client? updated =
+                    await Navigator.of(context).push<Client>(
+                  MaterialPageRoute(
+                    builder: (_) => ClientFormScreen(client: widget.client),
+                  ),
+                );
+                if (updated == null || !context.mounted) return;
+                Navigator.of(context).pushReplacement(
+                  MaterialPageRoute<void>(
+                    builder: (_) => ChartScreen(client: updated),
+                  ),
+                );
+              },
+            ),
+            IconButton(
+              tooltip: 'रिपोर्ट (प्रिंट / PDF)',
+              icon: const Icon(Icons.print_outlined),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => ReportPreviewScreen(client: widget.client),
+                ),
+              ),
+            ),
             IconButton(
               tooltip: 'गोचर (जन्म-चन्द्र से)',
               icon: const Icon(Icons.route_outlined),
@@ -131,7 +182,8 @@ class _ChartScreenState extends State<ChartScreen> {
                 );
                 Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) => AnalysisScreen(client: widget.client, d1: d1),
+                    builder: (_) =>
+                        AnalysisScreen(client: widget.client, d1: d1),
                   ),
                 );
               },

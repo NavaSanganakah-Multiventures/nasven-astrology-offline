@@ -30,10 +30,25 @@ class ChartRepository {
     );
   }
 
+  /// Marks every chart belonging to [clientId] stale.
+  ///
+  /// Called when the astrologer corrects a birth field. Without this the
+  /// repository would happily serve a payload computed from the old data,
+  /// because the engine version did not change.
+  Future<int> markStaleForClient(int clientId) async {
+    final db = await _db;
+    return db.update(
+      'charts',
+      <String, Object?>{'is_stale': 1},
+      where: 'client_id = ?',
+      whereArgs: <Object?>[clientId],
+    );
+  }
+
   /// Returns the stored payload only when it is safe to show again.
   ///
-  /// A row from another build (or an unreadable one) is flagged stale and
-  /// `null` is returned, which forces the caller to recompute.
+  /// A stale row, a row from another build, or an unreadable one is skipped
+  /// and `null` is returned, which forces the caller to recompute.
   Future<ChartPayload?> loadFresh({
     required int clientId,
     required String chartType,
@@ -41,7 +56,7 @@ class ChartRepository {
     final db = await _db;
     final rows = await db.query(
       'charts',
-      where: 'client_id = ? AND chart_type = ?',
+      where: 'client_id = ? AND chart_type = ? AND is_stale = 0',
       whereArgs: <Object?>[clientId, chartType],
       orderBy: 'computed_at DESC',
       limit: 1,

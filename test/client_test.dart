@@ -126,5 +126,18 @@ void testClientToUtcDateTime() {
   assert(utcZero.hour == 18, 'hour should be 18');
   assert(utcZero.minute == 45, 'minute should be 45');
 
+  // A malformed legacy row must return null, not crash the chart screen.
+  const badClient = Client(
+    name: 'Bad Row',
+    dob: 'not-a-date',
+    tob: '??',
+    placeName: 'Nowhere',
+    lat: 0,
+    lon: 0,
+    createdAt: '',
+    updatedAt: '',
+  );
+  assert(badClient.tryToUtcDateTime() == null, 'bad birth data should return null');
+
   stdout.writeln('  ✓ Client.toUtcDateTime calculates exact UTC instant');
 }

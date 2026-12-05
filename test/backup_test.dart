@@ -6,11 +6,18 @@ import 'package:nasven_astrology_offline/data/backup_service.dart';
 
 void main() {
   group('SyncConfig tests (Rule 17)', () {
-    test('default configuration has cloud sync enabled with official server URL', () {
+    test('default configuration keeps cloud sync off (air-gap)', () {
       const config = SyncConfig();
-      expect(config.isSyncEnabled, isTrue, reason: 'Rule 17: Default ON sync');
+      expect(config.isSyncEnabled, isFalse, reason: 'offline build must be air-gapped by default');
       expect(config.serverUrl, 'https://api.nasven.com');
       expect(config.lastSyncedAt, isNull);
+    });
+
+    test('a stored config without the toggle also defaults to off', () {
+      final restored = SyncConfig.fromJson(<String, dynamic>{
+        'server_url': 'https://api.nasven.com',
+      });
+      expect(restored.isSyncEnabled, isFalse);
     });
 
     test('serialization and deserialization roundtrip preserves air-gap toggle', () {

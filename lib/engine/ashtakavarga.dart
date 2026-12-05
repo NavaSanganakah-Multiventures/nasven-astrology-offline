@@ -22,7 +22,9 @@ const Map<String, Map<String, List<int>>> ashtakavargaTables = <String, Map<Stri
   },
   'moon': <String, List<int>>{
     'sun': <int>[3, 6, 7, 8, 10, 11],
-    'moon': <int>[1, 3, 6, 7, 9, 10, 11],
+    // The own-reference row is 1,3,6,7,10,11 — an extra 9 here made the
+    // Bhinnashtakavarga total 50 instead of 49 and the SAV 338 instead of 337.
+    'moon': <int>[1, 3, 6, 7, 10, 11],
     'mars': <int>[2, 3, 5, 6, 9, 10, 11],
     'mercury': <int>[1, 3, 4, 5, 7, 8, 10, 11],
     'jupiter': <int>[1, 4, 7, 8, 10, 11, 12],

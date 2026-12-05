@@ -45,7 +45,7 @@ class City {
     final double abs = tzOffset.abs();
     final String hh = abs.floor().toString().padLeft(2, '0');
     final int minutes = ((abs - abs.floor()) * 60).round();
-    final String mm = minutes == 0 ? '00' : minutes.toString();
+    final String mm = minutes.toString().padLeft(2, '0');
     return 'UTC${tzOffset < 0 ? '-' : '+'}$hh:$mm';
   }
 
@@ -154,7 +154,8 @@ class CityRepository {
       } else if (c.region.toLowerCase().contains(q) || c.countryName.contains(query.trim())) {
         region.add(c);
       }
-      if (exact.length + prefix.length + contains.length + region.length > limit * 4) break;
+      // Scan the whole directory: an early break used to miss an exact match
+      // that sat after a long run of weaker prefix matches.
     }
 
     int byCountry(City a, City b) {
