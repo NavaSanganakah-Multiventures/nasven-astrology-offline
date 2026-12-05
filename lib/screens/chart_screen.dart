@@ -12,6 +12,7 @@ import '../engine/dasha.dart';
 import '../engine/panchang.dart';
 import 'client_form_screen.dart';
 import 'report_preview_screen.dart';
+import 'research/research_screen.dart';
 import 'tabs/chart_view_tab.dart';
 import 'tabs/dasha_tab.dart';
 import 'tabs/grahas_tab.dart';
@@ -167,6 +168,15 @@ class _ChartScreenState extends State<ChartScreen> {
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
                   builder: (_) => NatalGocharScreen(client: widget.client),
+                ),
+              ),
+            ),
+            IconButton(
+              tooltip: 'Research / आकाश मानचित्र',
+              icon: const Icon(Icons.science_outlined),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => ResearchScreen(client: widget.client),
                 ),
               ),
             ),

@@ -91,6 +91,9 @@ Plan: `PLAN.md` in this folder.
 | Sync envelope, conflict & engine tests | `test/sync_envelope_test.dart`, `test/sync_engine_test.dart` |
 | Modern Vedic Material 3 Theme | `lib/theme/app_theme.dart` |
 | Live Sky Gochar & Transit screen | `lib/screens/live_gochar_screen.dart` |
+| Research engine: mean elements, spashta rows, sky frame | `lib/engine/mean_elements.dart`, `graha_research.dart`, `sky_frame.dart`, `bright_stars.dart` |
+| Research screen + 3D sky map | `lib/screens/research/`, `lib/widgets/sky_map_painter.dart`, `lib/widgets/sky_map_view.dart` |
+| Research tests | `test/mean_elements_test.dart`, `test/graha_research_test.dart`, `test/sky_frame_test.dart`, `test/research_widget_test.dart` |
 | 5-Tab Bottom Navigation Shell | `lib/screens/home_shell_screen.dart` |
 | Theme & Gochar tests | `test/theme_test.dart` |
 | Engine data guards | `test/vimsopaka_test.dart`, `test/ashtakavarga_test.dart`, `test/gun_milan_test.dart` |
@@ -119,6 +122,32 @@ Plan: `PLAN.md` in this folder.
 `test/gun_milan_test.dart` pins the edge cases: same nakshatra (जन्म तारा),
 Ashwini→Bharani, friend/neutral/enemy maitri, vashya mismatches, and a chart
 where the dosha appears from the Lagna but not from the Moon.
+
+## Research & sky map
+
+`ResearchScreen` has three tabs:
+
+1. **ग्रह स्पष्ट** — true (स्पष्ट), mean (मध्यम), aphelion (मंदोच्च) and
+   perihelion (शीघ्रोच्च) for the nine grahas plus Uranus/Neptune, with rashi,
+   nakshatra/pada, gati, distance, declination and alt/az.
+2. **आकाश मानचित्र** — a location-aware 3D sky dome. `geoVector` → equatorial
+   of date → RA/Dec → local sidereal time → alt/az; a gnomonic projection with
+   drag/pinch, horizon, cardinal directions, zodiac belt, bright stars, planets
+   and the lagna crosshair. A time slider and city picker move the sky.
+3. **गणना** — ayanamsa, LST, obliquity, lagna and the model notes.
+
+Engine files:
+
+- `mean_elements.dart` — JPL J2000 elements + Kepler solver + Meeus lunar mean.
+- `graha_research.dart` — the table rows.
+- `sky_frame.dart` — alt/az for bodies, lagna, stars, ecliptic and rashi marks.
+- `bright_stars.dart` — a compact bright-star catalogue.
+
+The true positions come from `astro_ephemeris`; the mean side is labelled as a
+J2000 mean-element model. मंदोच्च/शीघ्रोच्च are heliocentric orbital
+aphelion/perihelion, not a claim of the classical epicycle value. The sky frame
+is built in an isolate; the map is a `CustomPainter`, so it stays offline and
+light on low-end phones.
 
 ## Platform folders are generated, not committed
 
@@ -175,7 +204,7 @@ first APK is built.
 
 ## Milestones
 
-- All 9 v1 milestones IMPLEMENTED and verified by tests (111 tests passing).
+- All 9 v1 milestones IMPLEMENTED and verified by tests (119 tests passing).
 - Reminder alarms: IMPLEMENTED — local notifications at 09:00 on the due date,
   re-armed after reboot, rebuilt from the database on every start.
 - Rule 17 cloud sync: BUILT BUT HIDDEN — protocol, conflict law, run loop,
@@ -185,7 +214,7 @@ first APK is built.
 ## Gates
 
 `flutter analyze`, `flutter test` — wired in CI. On 2026-12-05 both were run
-locally on Flutter 3.50.1 / Dart 3.14.0: `flutter test` = **111 passed**;
+locally on Flutter 3.50.1 / Dart 3.14.0: `flutter test` = **119 passed**;
 `flutter analyze` = **No issues found**. The schema itself was validated against
 SQLite before commit: applied cleanly, inserts succeeded, and the check
 constraints rejected a bad `chart_type`, a negative fee and a duplicate chart.

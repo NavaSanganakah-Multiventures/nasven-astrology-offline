@@ -8,6 +8,9 @@ Moon / D9), Vimshottari dasha, panchang, gochar, consultations, reminders and
 local PDF reports. **No login, no server, no network permission** — the
 astrologer's client data never leaves the phone.
 
+The **Research** section adds graha spashta (true / mean / mandoch / sheeghroch)
+for every graha and a location-aware **3D sky map** oriented to the lagna.
+
 Built for speed: the main shell is **जातक · गोचर · मिलान · पंचांग · सेटिंग्स**,
 a jātak tap opens the kundli, and a new jātak opens its chart immediately. No
 learning/quiz layer, no cloud account — just the chart work.
@@ -16,7 +19,10 @@ learning/quiz layer, no cloud account — just the chart work.
 
 - Tap a jātak → the kundli opens immediately; the info button opens the details.
 - Save a new jātak → the kundli opens without a second tap.
-- The chart screen carries print/PDF, natal gochar and analysis in its app bar.
+- The chart screen carries print/PDF, natal gochar, analysis and **Research** in
+  its app bar.
+- Research opens graha spashta (true / mean / mandoch / sheeghroch) and the 3D
+  sky map, with a time slider and city picker.
 - Gun Milan has a searchable client picker and shows both kundlis side by side.
 
 ## Gun Milan
@@ -30,10 +36,10 @@ tables, bhakoot, nadi, and Mangal dosha from Lagna, Moon and Venus.
 | | |
 |---|---|
 | Package | `com.nasven.astrology.offline` |
-| Version | `0.5.0+5` |
+| Version | `0.6.0+6` |
 | Stack | Flutter 3.50.1 / Dart 3.5+, sqflite |
 | Min Android | see `android/app/build.gradle.kts` |
-| Gates | `flutter analyze` clean · `flutter test` 111 passing |
+| Gates | `flutter analyze` clean · `flutter test` 119 passing |
 
 Cloud sync is **not shipped** in this build: `lib/sync/sync_feature.dart` keeps
 the Rule 17 card hidden and the Android manifest carries no INTERNET

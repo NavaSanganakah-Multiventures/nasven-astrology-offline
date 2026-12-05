@@ -1,7 +1,9 @@
 # NASVEN Jyotish — Research & 3D Sky Map — PLAN
 
-**Status: PLANNED.** This document defines the next feature: a professional
-Research section with full graha spashta data and an offline 3D sky map.
+**Status: PHASE 1 + 2 IMPLEMENTED.** The Research screen, graha spashta table,
+calculation tab and the first 3D sky map (planets, stars, horizon, lagna,
+drag/pinch, time slider, city picker) are in the app. Phase 3 (zodiac belt
+polish, constellations, below-horizon styling) and Phase 4 (AR) remain.
 
 ---
 

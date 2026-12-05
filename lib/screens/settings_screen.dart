@@ -12,6 +12,7 @@ import 'muhurta_finder_screen.dart';
 import 'panchang_calendar_screen.dart';
 import 'privacy_screen.dart';
 import 'reminders_screen.dart';
+import 'research/research_screen.dart';
 import 'setup_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -144,6 +145,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
             subtitle: 'अगले महीनों में राशि परिवर्तन, वक्री और संक्रांति',
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const GocharCalendarScreen()),
+            ),
+          ),
+          const SizedBox(height: AppSpace.xs),
+          _tile(
+            icon: Icons.science_outlined,
+            title: 'Research · आकाश मानचित्र',
+            subtitle: 'ग्रह स्पष्ट, मध्यम, मंदोच्च और 3D आकाश',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const ResearchScreen()),
             ),
           ),
           const SizedBox(height: AppSpace.xs),
