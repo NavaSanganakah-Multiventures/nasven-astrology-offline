@@ -10,6 +10,7 @@ import '../theme/design_tokens.dart';
 import 'sky_globe_painter.dart';
 import 'sky_map_geometry.dart';
 import 'sky_map_painter.dart';
+import 'sky_search_sheet.dart';
 
 class SkyMapView extends StatefulWidget {
   const SkyMapView({super.key, required this.frame});
@@ -150,55 +151,101 @@ class _SkyMapViewState extends State<SkyMapView> {
     });
   }
 
+  Future<void> _openSearch() async {
+    final SkyTarget? target = await showSkySearch(context, widget.frame);
+    if (target == null || !mounted) return;
+    setState(() {
+      _az = target.azimuth;
+      _alt = target.altitude.clamp(-80.0, 80.0);
+      _zoom = math.max(_zoom, 1.15);
+    });
+  }
+
+  Widget _cameraBadge() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: Colors.black.withValues(alpha: 0.55),
+        borderRadius: AppRadius.chip,
+      ),
+      child: Text(
+        'दिगंश ${_az.round()}° · ऊँचाई ${_alt.round()}° · '
+        '${_zoom.toStringAsFixed(1)}x',
+        style: const TextStyle(color: Colors.white70, fontSize: 9),
+      ),
+    );
+  }
+
+  Widget _searchButton() {
+    return Material(
+      color: Colors.black.withValues(alpha: 0.55),
+      shape: const CircleBorder(),
+      child: IconButton(
+        tooltip: 'आकाश में खोजें',
+        icon: const Icon(Icons.search, color: Colors.white, size: 20),
+        onPressed: _openSearch,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Column(
       children: <Widget>[
         AspectRatio(
           aspectRatio: 1,
-          child: GestureDetector(
-            onTapUp: (TapUpDetails details) => _inspect(details.localPosition),
-            onScaleStart: (_) => _startZoom = _zoom,
-            onScaleUpdate: (ScaleUpdateDetails details) {
-              setState(() {
-                double az = _az - details.focalPointDelta.dx * 0.25;
-                az %= 360;
-                if (az < 0) az += 360;
-                _az = az;
-                _alt = (_alt + details.focalPointDelta.dy * 0.25)
-                    .clamp(-80.0, 80.0);
-                _zoom = (_startZoom * details.scale).clamp(0.6, 4.0);
-              });
-            },
-            child: ClipRRect(
-              borderRadius: AppRadius.card,
-              child: RepaintBoundary(
-                child: SizedBox.expand(
-                  key: _mapKey,
-                  child: CustomPaint(
-                    painter: _globe
-                        ? SkyGlobePainter(
-                            frame: widget.frame,
-                            cameraAz: _az,
-                            cameraAlt: _alt,
-                            zoom: _zoom,
-                            showGrid: _grid,
-                            showLabels: _labels,
-                            showBelowHorizon: _below,
-                          )
-                        : SkyMapPainter(
-                            frame: widget.frame,
-                            cameraAz: _az,
-                            cameraAlt: _alt,
-                            zoom: _zoom,
-                            showGrid: _grid,
-                            showLabels: _labels,
-                            showBelowHorizon: _below,
-                          ),
+          child: Stack(
+            children: <Widget>[
+              Positioned.fill(
+                child: GestureDetector(
+                  onTapUp: (TapUpDetails details) =>
+                      _inspect(details.localPosition),
+                  onScaleStart: (_) => _startZoom = _zoom,
+                  onScaleUpdate: (ScaleUpdateDetails details) {
+                    setState(() {
+                      double az = _az - details.focalPointDelta.dx * 0.25;
+                      az %= 360;
+                      if (az < 0) az += 360;
+                      _az = az;
+                      _alt = (_alt + details.focalPointDelta.dy * 0.25)
+                          .clamp(-80.0, 80.0);
+                      _zoom = (_startZoom * details.scale).clamp(0.6, 4.0);
+                    });
+                  },
+                  child: ClipRRect(
+                    borderRadius: AppRadius.card,
+                    child: RepaintBoundary(
+                      child: SizedBox.expand(
+                        key: _mapKey,
+                        child: CustomPaint(
+                          painter: _globe
+                              ? SkyGlobePainter(
+                                  frame: widget.frame,
+                                  cameraAz: _az,
+                                  cameraAlt: _alt,
+                                  zoom: _zoom,
+                                  showGrid: _grid,
+                                  showLabels: _labels,
+                                  showBelowHorizon: _below,
+                                )
+                              : SkyMapPainter(
+                                  frame: widget.frame,
+                                  cameraAz: _az,
+                                  cameraAlt: _alt,
+                                  zoom: _zoom,
+                                  showGrid: _grid,
+                                  showLabels: _labels,
+                                  showBelowHorizon: _below,
+                                ),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),
-            ),
+              Positioned(top: 8, left: 8, child: _searchButton()),
+              Positioned(bottom: 8, left: 8, child: _cameraBadge()),
+            ],
           ),
         ),
         const SizedBox(height: AppSpace.xs),

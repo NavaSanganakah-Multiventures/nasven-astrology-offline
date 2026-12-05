@@ -28,6 +28,7 @@ class ResearchScreen extends StatefulWidget {
 class _ResearchScreenState extends State<ResearchScreen> {
   late final ResearchController _controller;
   Timer? _liveTimer;
+  Timer? _playTimer;
 
   @override
   void initState() {
@@ -46,11 +47,17 @@ class _ResearchScreenState extends State<ResearchScreen> {
         _controller.setBaseTime(DateTime.now().toUtc());
       }
     });
+    _playTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (_controller.value.playing) {
+        _controller.advance(const Duration(minutes: 10));
+      }
+    });
   }
 
   @override
   void dispose() {
     _liveTimer?.cancel();
+    _playTimer?.cancel();
     _controller.dispose();
     super.dispose();
   }
@@ -210,6 +217,14 @@ class _ControlBar extends StatelessWidget {
                         onSelected: controller.setLive,
                       ),
                       ActionChip(
+                        avatar: Icon(
+                          ctx.playing ? Icons.pause : Icons.play_arrow,
+                          size: 16,
+                        ),
+                        label: Text(ctx.playing ? 'रोकें' : 'समय चलाएँ'),
+                        onPressed: () => controller.setPlaying(!ctx.playing),
+                      ),
+                      ActionChip(
                         avatar: const Icon(Icons.flash_on, size: 16),
                         label: const Text('अभी'),
                         onPressed: onNow,
@@ -248,6 +263,13 @@ class _ControlBar extends StatelessWidget {
                       ),
                     ],
                   ),
+                  if (ctx.playing)
+                    Text(
+                      'टाइम-लैप्स: 10 मिनट / सेकंड',
+                      style: AppType.text.labelSmall?.copyWith(
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                    ),
                 ],
               ),
             ),

@@ -136,9 +136,10 @@ where the dosha appears from the Lagna but not from the Moon.
    `geoVector` → equatorial of date → RA/Dec → local sidereal time → alt/az,
    with drag/pinch, horizon, cardinal directions, zodiac belt, constellation
    lines, bright stars, planets and the lagna crosshair. A **live mode** refreshes
-   the sky every 15 seconds without resetting the camera; the time slider and
-   city picker move it manually. Tap a body or star for its alt/az, and use the
-   chips to centre on the lagna or any planet.
+   the sky every 15 seconds without resetting the camera; a **time-lapse** moves
+   it 10 minutes per second; **full-screen** and **search** make the map usable
+   on a phone. The time slider and city picker move it manually. Tap a body or
+   star for its alt/az, and use the chips to centre on the lagna or any planet.
 3. **गणना** — ayanamsa, LST, obliquity, lagna and the model notes.
 
 Engine files:

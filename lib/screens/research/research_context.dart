@@ -11,6 +11,7 @@ class ResearchContext {
     required this.placeName,
     required this.tzOffset,
     this.live = false,
+    this.playing = false,
   });
 
   final DateTime baseUtc;
@@ -20,6 +21,7 @@ class ResearchContext {
   final String placeName;
   final double tzOffset;
   final bool live;
+  final bool playing;
 
   DateTime get utc => baseUtc.add(Duration(hours: offsetHours));
   DateTime get local => utc.add(Duration(minutes: (tzOffset * 60).round()));
@@ -32,6 +34,7 @@ class ResearchContext {
     String? placeName,
     double? tzOffset,
     bool? live,
+    bool? playing,
   }) =>
       ResearchContext(
         baseUtc: baseUtc ?? this.baseUtc,
@@ -41,6 +44,7 @@ class ResearchContext {
         placeName: placeName ?? this.placeName,
         tzOffset: tzOffset ?? this.tzOffset,
         live: live ?? this.live,
+        playing: playing ?? this.playing,
       );
 }
 
@@ -61,22 +65,39 @@ class ResearchController extends ValueNotifier<ResearchContext> {
     );
   }
 
-  /// Manual time changes pause the live sky.
+  /// Manual time changes pause the live sky and the time-lapse.
   void setBaseTime(DateTime utc) {
-    value = value.copyWith(baseUtc: utc, offsetHours: 0);
+    value = value.copyWith(
+      baseUtc: utc,
+      offsetHours: 0,
+      live: false,
+      playing: false,
+    );
   }
 
   void setOffset(int hours) {
-    value = value.copyWith(offsetHours: hours, live: false);
+    value = value.copyWith(offsetHours: hours, live: false, playing: false);
   }
 
   void setLive(bool live) {
     value = live
         ? value.copyWith(
             live: true,
+            playing: false,
             baseUtc: DateTime.now().toUtc(),
             offsetHours: 0,
           )
         : value.copyWith(live: false);
+  }
+
+  void setPlaying(bool playing) {
+    value = playing
+        ? value.copyWith(playing: true, live: false)
+        : value.copyWith(playing: false);
+  }
+
+  /// Advance the time-lapse by [step].
+  void advance(Duration step) {
+    value = value.copyWith(baseUtc: value.baseUtc.add(step));
   }
 }

@@ -10,6 +10,7 @@ import '../../engine/sky_frame.dart';
 import '../../theme/design_tokens.dart';
 import '../../widgets/sky_map_view.dart';
 import 'research_context.dart';
+import 'sky_map_full_screen.dart';
 
 class SkyMapTab extends StatefulWidget {
   const SkyMapTab({super.key, required this.controller});
@@ -128,6 +129,19 @@ class _SkyMapTabState extends State<SkyMapTab> {
               'सफेद बिंदु = तारे · रंगीन गोले = ग्रह · पीली रेखा = क्रान्ति-वृत्त · '
               'नीला क्रॉस = लग्न।',
               style: AppType.text.labelSmall?.copyWith(color: colors.onSurfaceVariant),
+            ),
+            const SizedBox(height: AppSpace.xs),
+            Align(
+              alignment: Alignment.centerRight,
+              child: OutlinedButton.icon(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => SkyMapFullScreen(controller: widget.controller),
+                  ),
+                ),
+                icon: const Icon(Icons.fullscreen, size: 18),
+                label: const Text('फुल स्क्रीन'),
+              ),
             ),
           ],
         ),
