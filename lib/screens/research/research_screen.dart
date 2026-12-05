@@ -3,6 +3,8 @@
 // The whole screen shares one place and one time. The control bar updates a
 // ValueNotifier; every tab listens to it.
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../data/city.dart';
@@ -25,6 +27,7 @@ class ResearchScreen extends StatefulWidget {
 
 class _ResearchScreenState extends State<ResearchScreen> {
   late final ResearchController _controller;
+  Timer? _liveTimer;
 
   @override
   void initState() {
@@ -38,10 +41,16 @@ class _ResearchScreenState extends State<ResearchScreen> {
       placeName: client?.placeName ?? 'उज्जैन, मध्य प्रदेश',
       tzOffset: client?.tzOffset ?? 5.5,
     ));
+    _liveTimer = Timer.periodic(const Duration(seconds: 15), (_) {
+      if (_controller.value.live) {
+        _controller.setBaseTime(DateTime.now().toUtc());
+      }
+    });
   }
 
   @override
   void dispose() {
+    _liveTimer?.cancel();
     _controller.dispose();
     super.dispose();
   }
@@ -82,14 +91,20 @@ class _ResearchScreenState extends State<ResearchScreen> {
     final DateTime utc = picked.subtract(
       Duration(minutes: (ctx.tzOffset * 60).round()),
     );
+    _controller.setLive(false);
     _controller.setBaseTime(utc);
   }
 
-  void _now() => _controller.setBaseTime(DateTime.now().toUtc());
+  void _now() {
+    _controller.setLive(false);
+    _controller.setBaseTime(DateTime.now().toUtc());
+  }
 
   void _birth() {
     final DateTime? utc = widget.client?.tryToUtcDateTime();
-    if (utc != null) _controller.setBaseTime(utc);
+    if (utc == null) return;
+    _controller.setLive(false);
+    _controller.setBaseTime(utc);
   }
 
   @override
@@ -183,6 +198,16 @@ class _ControlBar extends StatelessWidget {
                         avatar: const Icon(Icons.schedule, size: 16),
                         label: Text(_local(ctx.local)),
                         onPressed: onPickTime,
+                      ),
+                      FilterChip(
+                        avatar: Icon(
+                          Icons.circle,
+                          size: 10,
+                          color: ctx.live ? Colors.green : Colors.grey,
+                        ),
+                        label: Text(ctx.live ? 'लाइव · 15s' : 'लाइव'),
+                        selected: ctx.live,
+                        onSelected: controller.setLive,
                       ),
                       ActionChip(
                         avatar: const Icon(Icons.flash_on, size: 16),

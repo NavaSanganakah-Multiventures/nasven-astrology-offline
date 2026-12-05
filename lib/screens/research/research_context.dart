@@ -10,6 +10,7 @@ class ResearchContext {
     required this.longitude,
     required this.placeName,
     required this.tzOffset,
+    this.live = false,
   });
 
   final DateTime baseUtc;
@@ -18,6 +19,7 @@ class ResearchContext {
   final double longitude;
   final String placeName;
   final double tzOffset;
+  final bool live;
 
   DateTime get utc => baseUtc.add(Duration(hours: offsetHours));
   DateTime get local => utc.add(Duration(minutes: (tzOffset * 60).round()));
@@ -29,6 +31,7 @@ class ResearchContext {
     double? longitude,
     String? placeName,
     double? tzOffset,
+    bool? live,
   }) =>
       ResearchContext(
         baseUtc: baseUtc ?? this.baseUtc,
@@ -37,6 +40,7 @@ class ResearchContext {
         longitude: longitude ?? this.longitude,
         placeName: placeName ?? this.placeName,
         tzOffset: tzOffset ?? this.tzOffset,
+        live: live ?? this.live,
       );
 }
 
@@ -57,11 +61,22 @@ class ResearchController extends ValueNotifier<ResearchContext> {
     );
   }
 
+  /// Manual time changes pause the live sky.
   void setBaseTime(DateTime utc) {
     value = value.copyWith(baseUtc: utc, offsetHours: 0);
   }
 
   void setOffset(int hours) {
-    value = value.copyWith(offsetHours: hours);
+    value = value.copyWith(offsetHours: hours, live: false);
+  }
+
+  void setLive(bool live) {
+    value = live
+        ? value.copyWith(
+            live: true,
+            baseUtc: DateTime.now().toUtc(),
+            offsetHours: 0,
+          )
+        : value.copyWith(live: false);
   }
 }

@@ -10,6 +10,8 @@ astrologer's client data never leaves the phone.
 
 The **Research** section adds graha spashta (true / mean / mandoch / sheeghroch)
 for every graha and a location-aware **3D sky map** oriented to the lagna.
+The map has a **live mode** (15-second updates), constellation lines, a zodiac
+belt, tap-to-inspect and planet-centre chips.
 
 Built for speed: the main shell is **जातक · गोचर · मिलान · पंचांग · सेटिंग्स**,
 a jātak tap opens the kundli, and a new jātak opens its chart immediately. No
@@ -22,7 +24,7 @@ learning/quiz layer, no cloud account — just the chart work.
 - The chart screen carries print/PDF, natal gochar, analysis and **Research** in
   its app bar.
 - Research opens graha spashta (true / mean / mandoch / sheeghroch) and the 3D
-  sky map, with a time slider and city picker.
+  sky map, with a live mode, time slider and city picker.
 - Gun Milan has a searchable client picker and shows both kundlis side by side.
 
 ## Gun Milan
@@ -36,7 +38,7 @@ tables, bhakoot, nadi, and Mangal dosha from Lagna, Moon and Venus.
 | | |
 |---|---|
 | Package | `com.nasven.astrology.offline` |
-| Version | `0.6.0+6` |
+| Version | `0.7.0+7` |
 | Stack | Flutter 3.50.1 / Dart 3.5+, sqflite |
 | Min Android | see `android/app/build.gradle.kts` |
 | Gates | `flutter analyze` clean · `flutter test` 119 passing |

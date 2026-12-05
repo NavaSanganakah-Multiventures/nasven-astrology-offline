@@ -87,6 +87,8 @@ class SkyFrame {
     required this.bodies,
     required this.stars,
     required this.ecliptic,
+    required this.eclipticNorth,
+    required this.eclipticSouth,
     required this.rashiMarks,
   });
 
@@ -101,5 +103,7 @@ class SkyFrame {
   final List<SkyBody> bodies;
   final List<SkyStar> stars;
   final List<SkyPoint> ecliptic;
+  final List<SkyPoint> eclipticNorth;
+  final List<SkyPoint> eclipticSouth;
   final List<SkyMarker> rashiMarks;
 }

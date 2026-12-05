@@ -132,8 +132,11 @@ where the dosha appears from the Lagna but not from the Moon.
    nakshatra/pada, gati, distance, declination and alt/az.
 2. **आकाश मानचित्र** — a location-aware 3D sky dome. `geoVector` → equatorial
    of date → RA/Dec → local sidereal time → alt/az; a gnomonic projection with
-   drag/pinch, horizon, cardinal directions, zodiac belt, bright stars, planets
-   and the lagna crosshair. A time slider and city picker move the sky.
+   drag/pinch, horizon, cardinal directions, zodiac belt, constellation lines,
+   bright stars, planets and the lagna crosshair. A **live mode** refreshes the
+   sky every 15 seconds without resetting the camera; the time slider and city
+   picker move it manually. Tap a body or star for its alt/az, and use the chips
+   to centre on the lagna or any planet.
 3. **गणना** — ayanamsa, LST, obliquity, lagna and the model notes.
 
 Engine files:
@@ -142,6 +145,7 @@ Engine files:
 - `graha_research.dart` — the table rows.
 - `sky_frame.dart` — alt/az for bodies, lagna, stars, ecliptic and rashi marks.
 - `bright_stars.dart` — a compact bright-star catalogue.
+- `constellations.dart` — line pairs for ten major constellations.
 
 The true positions come from `astro_ephemeris`; the mean side is labelled as a
 J2000 mean-element model. मंदोच्च/शीघ्रोच्च are heliocentric orbital

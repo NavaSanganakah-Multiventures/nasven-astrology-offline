@@ -6,6 +6,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../engine/constellations.dart';
 import '../engine/sky_frame.dart';
 import 'sky_map_geometry.dart';
 
@@ -60,6 +61,7 @@ class SkyMapPainter extends CustomPainter {
     if (showGrid) _drawGrid(canvas, camera);
     _drawHorizon(canvas, camera);
     _drawEcliptic(canvas, camera);
+    _drawConstellations(canvas, camera);
     _drawStars(canvas, camera);
     _drawBodies(canvas, camera);
     _drawLagna(canvas, camera);
@@ -140,12 +142,42 @@ class SkyMapPainter extends CustomPainter {
   }
 
   void _drawEcliptic(Canvas canvas, SkyCamera camera) {
+    const Color gold = Color(0xFFFFD54F);
+    final Path band = Path();
+    bool started = false;
+    for (final SkyPoint point in frame.eclipticNorth) {
+      final Offset? p = camera.project(point.altitude, point.azimuth);
+      if (p == null) {
+        started = false;
+        continue;
+      }
+      if (!started) {
+        band.moveTo(p.dx, p.dy);
+        started = true;
+      } else {
+        band.lineTo(p.dx, p.dy);
+      }
+    }
+    for (int i = frame.eclipticSouth.length - 1; i >= 0; i--) {
+      final SkyPoint point = frame.eclipticSouth[i];
+      final Offset? p = camera.project(point.altitude, point.azimuth);
+      if (p == null) continue;
+      band.lineTo(p.dx, p.dy);
+    }
+    band.close();
+    canvas.drawPath(
+      band,
+      Paint()
+        ..color = gold.withValues(alpha: 0.05)
+        ..style = PaintingStyle.fill,
+    );
+
     final Paint paint = Paint()
-      ..color = const Color(0xFFFFD54F).withValues(alpha: 0.30)
+      ..color = gold.withValues(alpha: 0.30)
       ..strokeWidth = 1.0
       ..style = PaintingStyle.stroke;
     final Path path = Path();
-    bool started = false;
+    started = false;
     for (final SkyPoint point in frame.ecliptic) {
       final Offset? p = camera.project(point.altitude, point.azimuth);
       if (p == null) {
@@ -166,7 +198,45 @@ class SkyMapPainter extends CustomPainter {
       if (mark.altitude < 0 && !showBelowHorizon) continue;
       final Offset? p = camera.project(mark.altitude, mark.azimuth);
       if (p == null) continue;
-      _label(canvas, mark.label, p, const Color(0xFFFFD54F), 9);
+      _label(canvas, mark.label, p, gold, 9);
+    }
+  }
+
+  void _drawConstellations(Canvas canvas, SkyCamera camera) {
+    final Map<String, SkyStar> byName = <String, SkyStar>{
+      for (final SkyStar star in frame.stars) star.name: star,
+    };
+    final Paint line = Paint()
+      ..color = Colors.lightBlue.withValues(alpha: 0.20)
+      ..strokeWidth = 0.8;
+    for (final Constellation constellation in constellations) {
+      for (final List<String> pair in constellation.lines) {
+        final SkyStar? a = byName[pair[0]];
+        final SkyStar? b = byName[pair[1]];
+        if (a == null || b == null) continue;
+        if ((a.altitude < 0 || b.altitude < 0) && !showBelowHorizon) continue;
+        final Offset? pa = camera.project(a.altitude, a.azimuth);
+        final Offset? pb = camera.project(b.altitude, b.azimuth);
+        if (pa == null || pb == null) continue;
+        canvas.drawLine(pa, pb, line);
+      }
+      if (!showLabels) continue;
+      double az = 0, alt = 0;
+      int count = 0;
+      for (final String name in constellation.labelStars) {
+        final SkyStar? star = byName[name];
+        if (star == null) continue;
+        if (star.altitude < 0 && !showBelowHorizon) continue;
+        az += star.azimuth;
+        alt += star.altitude;
+        count++;
+      }
+      if (count == 0) continue;
+      final Offset? p = camera.project(alt / count, az / count);
+      if (p != null) {
+        _label(canvas, constellation.name, p,
+            Colors.lightBlue.withValues(alpha: 0.55), 8);
+      }
     }
   }
 

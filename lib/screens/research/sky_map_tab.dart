@@ -83,7 +83,8 @@ class _SkyMapTabState extends State<SkyMapTab> {
         AppSpace.xxl,
       ),
       children: <Widget>[
-        if (_loading) const LinearProgressIndicator(minHeight: 2),
+        if (_loading && frame == null)
+          const LinearProgressIndicator(minHeight: 2),
         if (frame != null)
           SkyMapView(frame: frame)
         else
@@ -108,7 +109,8 @@ class _SkyMapTabState extends State<SkyMapTab> {
             Text('आकाश मानचित्र · 3D', style: AppType.text.titleSmall),
             const SizedBox(height: AppSpace.xs),
             Text(
-              '${ctx.placeName} · ${_local(ctx.local)} · ड्रैग करें, पिंच से ज़ूम',
+              '${ctx.placeName} · ${_local(ctx.local)} · '
+              '${ctx.live ? 'लाइव · 15s' : 'स्थिर'} · ड्रैग करें, पिंच से ज़ूम',
               style: AppType.text.bodySmall?.copyWith(color: colors.onSurfaceVariant),
             ),
             if (frame != null) ...<Widget>[

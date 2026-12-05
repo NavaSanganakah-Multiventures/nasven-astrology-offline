@@ -26,6 +26,8 @@ void main() {
     }
 
     expect(frame.ecliptic, isNotEmpty);
+    expect(frame.eclipticNorth, isNotEmpty);
+    expect(frame.eclipticSouth, isNotEmpty);
     expect(frame.rashiMarks, hasLength(12));
     expect(frame.lagnaAzimuth.isFinite, isTrue);
     expect(frame.lagnaAltitude.isFinite, isTrue);

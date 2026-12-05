@@ -137,12 +137,25 @@ SkyFrame buildSkyFrame(SkyFrameArgs args) {
   // The rashi marks are sidereal: shift the tropical ecliptic by the ayanamsa
   // so Aries starts at the sidereal zero point, not the tropical equinox.
   final List<SkyPoint> ecliptic = <SkyPoint>[];
+  final List<SkyPoint> north = <SkyPoint>[];
+  final List<SkyPoint> south = <SkyPoint>[];
   final List<SkyMarker> marks = <SkyMarker>[];
   for (int lon = 0; lon <= 360; lon += 2) {
-    final Vector eqd = _eclipticToEqd(_normDeg(lon + ayanamsa), 0, time);
+    final double tropical = _normDeg(lon + ayanamsa);
+    final Vector eqd = _eclipticToEqd(tropical, 0, time);
     final Spherical sph = sphereFromVector(eqd);
     final (double az, double alt) = _altAz(sph.lon, sph.lat, lstDeg, args.latitude);
     ecliptic.add(SkyPoint(azimuth: az, altitude: alt));
+
+    final Vector eqdN = _eclipticToEqd(tropical, 5, time);
+    final Spherical sphN = sphereFromVector(eqdN);
+    final (double azN, double altN) = _altAz(sphN.lon, sphN.lat, lstDeg, args.latitude);
+    north.add(SkyPoint(azimuth: azN, altitude: altN));
+
+    final Vector eqdS = _eclipticToEqd(tropical, -5, time);
+    final Spherical sphS = sphereFromVector(eqdS);
+    final (double azS, double altS) = _altAz(sphS.lon, sphS.lat, lstDeg, args.latitude);
+    south.add(SkyPoint(azimuth: azS, altitude: altS));
   }
   for (int i = 0; i < 12; i++) {
     final Vector eqd = _eclipticToEqd(_normDeg(i * 30.0 + ayanamsa), 0, time);
@@ -163,6 +176,8 @@ SkyFrame buildSkyFrame(SkyFrameArgs args) {
     bodies: bodies,
     stars: stars,
     ecliptic: ecliptic,
+    eclipticNorth: north,
+    eclipticSouth: south,
     rashiMarks: marks,
   );
 }
