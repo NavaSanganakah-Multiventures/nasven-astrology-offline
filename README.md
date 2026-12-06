@@ -80,6 +80,35 @@ Release builds are produced by `.github/workflows/release-android.yml` on a tag
 Without the keystore secrets the workflow still builds an unsigned bundle and
 says so in the run summary.
 
+### Google Play deployment (main → production)
+
+`.github/workflows/deploy-play.yml` runs when app code lands on `main`
+(`lib/`, `assets/`, `android/`, `pubspec.*`). It builds a **signed AAB** and
+uploads it to the Play **production** track. Docs/workflow-only merges do not
+deploy.
+
+Required secrets:
+
+| Secret | Purpose |
+|---|---|
+| `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` | Play Developer API service-account JSON |
+| `KEYSTORE_BASE64` / `KEYSTORE_PASSWORD` / `KEY_ALIAS` / `KEY_PASSWORD` | upload key |
+
+Setup:
+
+1. Create the app in Play Console with package `com.nasven.astrology.offline`.
+2. Enable **Google Play Android Developer API** in Google Cloud.
+3. Create a service account, download its JSON key, and store it as
+   `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`.
+4. In Play Console → **Users and permissions**, invite the service-account
+   email and grant release access to this app.
+5. The version code is automatic: `100000 + GITHUB_RUN_NUMBER`.
+
+The first production push can fail if the app has never had an earlier track.
+In that case run **Actions → Deploy to Google Play → Run workflow** with
+`track = internal` once, then merge to `main` (or dispatch with
+`track = production`).
+
 ## Docs
 
 - `MODULE_GUIDE.md` — implemented features, file-by-file map and current gaps.
