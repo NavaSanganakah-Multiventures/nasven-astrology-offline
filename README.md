@@ -1,5 +1,10 @@
 # NASVEN Jyotish — Offline Android App
 
+> **Moved.** Development now lives in
+> [`nasven-system/flutter/astrology-offline`](https://github.com/NavaSanganakah-Multiventures/nasven-system/tree/main/flutter/astrology-offline).
+> Pushes to `nasven-system` `main` build a signed AAB and deploy it to Google
+> Play. This repository is kept as a read-only mirror of the earlier history.
+
 Standalone repository for the **NASVEN Jyotish** offline Android app, extracted
 from [`nasven-system`](https://github.com/NavaSanganakah-Multiventures/nasven-system).
 
