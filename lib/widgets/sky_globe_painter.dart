@@ -13,8 +13,9 @@ import 'sky_map_geometry.dart';
 class SkyGlobePainter extends CustomPainter {
   SkyGlobePainter({
     required this.frame,
-    required this.cameraAz,
-    required this.cameraAlt,
+    required this.globeCenter,
+    required this.globeRight,
+    required this.globeUp,
     required this.zoom,
     required this.showGrid,
     required this.showLabels,
@@ -22,7 +23,8 @@ class SkyGlobePainter extends CustomPainter {
   });
 
   final SkyFrame frame;
-  final double cameraAz, cameraAlt, zoom;
+  final SkyVector3 globeCenter, globeRight, globeUp;
+  final double zoom;
   final bool showGrid, showLabels, showBelowHorizon;
 
   static const Map<String, Color> _colors = <String, Color>{
@@ -42,8 +44,9 @@ class SkyGlobePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final SkyGlobeCamera camera = SkyGlobeCamera(
-      azimuth: cameraAz,
-      altitude: cameraAlt,
+      center: globeCenter,
+      right: globeRight,
+      up: globeUp,
       size: size,
       zoom: zoom,
     );
@@ -334,8 +337,9 @@ class SkyGlobePainter extends CustomPainter {
       old.frame.utc != frame.utc ||
       old.frame.latitude != frame.latitude ||
       old.frame.longitude != frame.longitude ||
-      old.cameraAz != cameraAz ||
-      old.cameraAlt != cameraAlt ||
+      old.globeCenter != globeCenter ||
+      old.globeRight != globeRight ||
+      old.globeUp != globeUp ||
       old.zoom != zoom ||
       old.showGrid != showGrid ||
       old.showLabels != showLabels ||

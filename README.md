@@ -11,10 +11,10 @@ astrologer's client data never leaves the phone.
 The **Research** section adds graha spashta (true / mean / mandoch / sheeghroch)
 for every graha and a location-aware **3D sky map** oriented to the lagna.
 The map has a **live mode** (15-second updates), a **globe mode** that shows the
-whole celestial sphere at once (front bright, back dimmed), a **time-lapse**
-(10 minutes per second), **full-screen**, search, constellation lines, a zodiac
-belt, tap-to-inspect and planet-centre chips. A dome mode keeps the classic
-limited field of view.
+whole celestial sphere at once (front bright, back dimmed) with **free 360°
+trackball rotation and inertia**, a **time-lapse** (10 minutes per second),
+**full-screen**, search, constellation lines, a zodiac belt, tap-to-inspect and
+planet-centre chips. A dome mode keeps the classic limited field of view.
 
 Built for speed: the main shell is **जातक · गोचर · मिलान · पंचांग · सेटिंग्स**,
 a jātak tap opens the kundli, and a new jātak opens its chart immediately. No
@@ -41,10 +41,10 @@ tables, bhakoot, nadi, and Mangal dosha from Lagna, Moon and Venus.
 | | |
 |---|---|
 | Package | `com.nasven.astrology.offline` |
-| Version | `0.9.0+9` |
+| Version | `0.9.1+10` |
 | Stack | Flutter 3.50.1 / Dart 3.5+, sqflite |
 | Min Android | see `android/app/build.gradle.kts` |
-| Gates | `flutter analyze` clean · `flutter test` 119 passing |
+| Gates | `flutter analyze` clean · `flutter test` 122 passing |
 
 Cloud sync is **not shipped** in this build: `lib/sync/sync_feature.dart` keeps
 the Rule 17 card hidden and the Android manifest carries no INTERNET

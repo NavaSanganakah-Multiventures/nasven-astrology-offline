@@ -132,7 +132,8 @@ where the dosha appears from the Lagna but not from the Moon.
    nakshatra/pada, gati, distance, declination and alt/az.
 2. **आकाश मानचित्र** — a location-aware 3D sky map with two projections:
    **ग्लोब** (orthographic, the whole celestial sphere at once; front bright,
-   back dimmed) and **डोम** (gnomonic, a limited field of view). Both use
+   back dimmed, **free 360° trackball rotation with inertia**) and **डोम**
+   (gnomonic, a limited field of view). Both use
    `geoVector` → equatorial of date → RA/Dec → local sidereal time → alt/az,
    with drag/pinch, horizon, cardinal directions, zodiac belt, constellation
    lines, bright stars, planets and the lagna crosshair. A **live mode** refreshes
@@ -211,7 +212,7 @@ first APK is built.
 
 ## Milestones
 
-- All 9 v1 milestones IMPLEMENTED and verified by tests (119 tests passing).
+- All 9 v1 milestones IMPLEMENTED and verified by tests (122 tests passing).
 - Reminder alarms: IMPLEMENTED — local notifications at 09:00 on the due date,
   re-armed after reboot, rebuilt from the database on every start.
 - Rule 17 cloud sync: BUILT BUT HIDDEN — protocol, conflict law, run loop,
@@ -221,7 +222,7 @@ first APK is built.
 ## Gates
 
 `flutter analyze`, `flutter test` — wired in CI. On 2026-12-05 both were run
-locally on Flutter 3.50.1 / Dart 3.14.0: `flutter test` = **119 passed**;
+locally on Flutter 3.50.1 / Dart 3.14.0: `flutter test` = **122 passed**;
 `flutter analyze` = **No issues found**. The schema itself was validated against
 SQLite before commit: applied cleanly, inserts succeeded, and the check
 constraints rejected a bad `chart_type`, a negative fee and a duplicate chart.

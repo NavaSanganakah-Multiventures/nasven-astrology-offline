@@ -5,9 +5,9 @@ table, calculation tab, 3D sky map (planets, stars, horizon, lagna, drag/pinch,
 time slider, city picker), **live 15-second mode**, **time-lapse**, **full-screen**,
 **search**, **globe + dome modes**, constellation lines, zodiac belt,
 tap-to-inspect and planet-centre chips are in the app. The globe is an
-orthographic whole-sphere view (front bright, back dimmed); the dome is the
-gnomonic limited-field view. Phase 4 (AR, deep-sky objects, constellation
-figures) remains.
+orthographic whole-sphere view (front bright, back dimmed) with **free 360°
+trackball rotation and inertia**; the dome is the gnomonic limited-field view.
+Phase 4 (AR, deep-sky objects, constellation figures) remains.
 
 ---
 

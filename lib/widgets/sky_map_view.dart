@@ -21,15 +21,24 @@ class SkyMapView extends StatefulWidget {
   State<SkyMapView> createState() => _SkyMapViewState();
 }
 
-class _SkyMapViewState extends State<SkyMapView> {
+class _SkyMapViewState extends State<SkyMapView>
+    with SingleTickerProviderStateMixin {
   late double _az, _alt;
   double _zoom = 1.0;
   double _startZoom = 1.0;
+  late final AnimationController _fling;
+  late final CurvedAnimation _flingCurve;
+  double _flingX = 0;
+  double _flingY = 0;
+  double _lastFlingValue = 0;
   bool _grid = true;
   bool _labels = true;
   bool _below = true;
   bool _globe = true;
   String _placeKey = '';
+  late SkyVector3 _gCenter;
+  late SkyVector3 _gRight;
+  late SkyVector3 _gUp;
   final GlobalKey _mapKey = GlobalKey();
   SkyBody? _body;
   SkyStar? _star;
@@ -37,7 +46,38 @@ class _SkyMapViewState extends State<SkyMapView> {
   @override
   void initState() {
     super.initState();
+    _fling = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 650),
+    )..addListener(_onFlingTick);
+    _flingCurve = CurvedAnimation(parent: _fling, curve: Curves.easeOut);
     _resetCamera();
+  }
+
+  @override
+  void dispose() {
+    _flingCurve.dispose();
+    _fling.dispose();
+    super.dispose();
+  }
+
+  void _onFlingTick() {
+    final double delta = _lastFlingValue - _flingCurve.value;
+    _lastFlingValue = _flingCurve.value;
+    if (delta <= 0) return;
+    setState(() {
+      _rotateGlobeBy(_flingX * delta, _flingY * delta);
+    });
+  }
+
+  void _startFling(ScaleEndDetails details) {
+    if (!_globe) return;
+    final Velocity velocity = details.velocity;
+    if (velocity.pixelsPerSecond.distance < 60) return;
+    _flingX = -velocity.pixelsPerSecond.dx * 0.0009;
+    _flingY = -velocity.pixelsPerSecond.dy * 0.0009;
+    _lastFlingValue = 0;
+    _fling.forward(from: 0);
   }
 
   @override
@@ -58,10 +98,51 @@ class _SkyMapViewState extends State<SkyMapView> {
   String _keyOf(SkyFrame frame) => '${frame.latitude}-${frame.longitude}';
 
   void _resetCamera() {
+    _fling.stop();
     _az = widget.frame.lagnaAzimuth;
     _alt = widget.frame.lagnaAltitude.clamp(-60.0, 80.0);
+    _setGlobeFromAltAz(_alt, _az);
     _zoom = 1.0;
     _placeKey = _keyOf(widget.frame);
+  }
+
+  void _setGlobeFromAltAz(double alt, double az) {
+    _gCenter = skyVector(alt, az);
+    _gRight = skyRight(alt, az);
+    _gUp = _gRight.cross(_gCenter).normalized;
+  }
+
+  void _setMode(bool globe) {
+    if (globe == _globe) return;
+    _fling.stop();
+    setState(() {
+      if (globe) {
+        _setGlobeFromAltAz(_alt, _az);
+      } else {
+        _alt = math.asin(_gCenter.z.clamp(-1.0, 1.0)) * 180.0 / math.pi;
+        _az = (math.atan2(_gCenter.x, _gCenter.y) * 180.0 / math.pi + 360.0) %
+            360.0;
+      }
+      _globe = globe;
+    });
+  }
+
+  void _rotateGlobe(double dx, double dy) {
+    _rotateGlobeBy(-dx * 0.01, -dy * 0.01);
+  }
+
+  void _rotateGlobeBy(double ax, double ay) {
+    final SkyVector3 up0 = _gUp;
+    _gCenter = _gCenter.rotate(up0, ax);
+    _gRight = _gRight.rotate(up0, ax);
+    final SkyVector3 right1 = _gRight;
+    _gCenter = _gCenter.rotate(right1, ay);
+    _gUp = _gUp.rotate(right1, ay);
+    _gCenter = _gCenter.normalized;
+    _gRight = (_gRight - _gCenter * _gRight.dot(_gCenter)).normalized;
+    _gUp = _gRight.cross(_gCenter).normalized;
+    _alt = math.asin(_gCenter.z.clamp(-1.0, 1.0)) * 180.0 / math.pi;
+    _az = (math.atan2(_gCenter.x, _gCenter.y) * 180.0 / math.pi + 360.0) % 360.0;
   }
 
   void _reset() => setState(_resetCamera);
@@ -81,9 +162,11 @@ class _SkyMapViewState extends State<SkyMapView> {
   }
 
   void _centerOnBody(SkyBody body) {
+    _fling.stop();
     setState(() {
       _az = body.azimuth;
       _alt = body.altitude.clamp(-80.0, 80.0);
+      _setGlobeFromAltAz(_alt, _az);
       _zoom = math.max(_zoom, 1.15);
       if (body.altitude < 0) _below = true;
       _body = body;
@@ -105,8 +188,9 @@ class _SkyMapViewState extends State<SkyMapView> {
           );
     final SkyGlobeCamera? globe = _globe
         ? SkyGlobeCamera(
-            azimuth: _az,
-            altitude: _alt,
+            center: _gCenter,
+            right: _gRight,
+            up: _gUp,
             size: box.size,
             zoom: _zoom,
           )
@@ -154,9 +238,11 @@ class _SkyMapViewState extends State<SkyMapView> {
   Future<void> _openSearch() async {
     final SkyTarget? target = await showSkySearch(context, widget.frame);
     if (target == null || !mounted) return;
+    _fling.stop();
     setState(() {
       _az = target.azimuth;
       _alt = target.altitude.clamp(-80.0, 80.0);
+      _setGlobeFromAltAz(_alt, _az);
       _zoom = math.max(_zoom, 1.15);
     });
   }
@@ -200,15 +286,24 @@ class _SkyMapViewState extends State<SkyMapView> {
                 child: GestureDetector(
                   onTapUp: (TapUpDetails details) =>
                       _inspect(details.localPosition),
-                  onScaleStart: (_) => _startZoom = _zoom,
+                  onScaleStart: (_) {
+                    _fling.stop();
+                    _startZoom = _zoom;
+                  },
+                  onScaleEnd: _startFling,
                   onScaleUpdate: (ScaleUpdateDetails details) {
                     setState(() {
-                      double az = _az - details.focalPointDelta.dx * 0.25;
-                      az %= 360;
-                      if (az < 0) az += 360;
-                      _az = az;
-                      _alt = (_alt + details.focalPointDelta.dy * 0.25)
-                          .clamp(-80.0, 80.0);
+                      final double dx = details.focalPointDelta.dx;
+                      final double dy = details.focalPointDelta.dy;
+                      if (_globe) {
+                        _rotateGlobe(dx, dy);
+                      } else {
+                        double az = _az - dx * 0.25;
+                        az %= 360;
+                        if (az < 0) az += 360;
+                        _az = az;
+                        _alt = (_alt + dy * 0.25).clamp(-80.0, 80.0);
+                      }
                       _zoom = (_startZoom * details.scale).clamp(0.6, 4.0);
                     });
                   },
@@ -221,8 +316,9 @@ class _SkyMapViewState extends State<SkyMapView> {
                           painter: _globe
                               ? SkyGlobePainter(
                                   frame: widget.frame,
-                                  cameraAz: _az,
-                                  cameraAlt: _alt,
+                                  globeCenter: _gCenter,
+                                  globeRight: _gRight,
+                                  globeUp: _gUp,
                                   zoom: _zoom,
                                   showGrid: _grid,
                                   showLabels: _labels,
@@ -278,12 +374,12 @@ class _SkyMapViewState extends State<SkyMapView> {
             ChoiceChip(
               label: const Text('ग्लोब'),
               selected: _globe,
-              onSelected: (_) => setState(() => _globe = true),
+              onSelected: (_) => _setMode(true),
             ),
             ChoiceChip(
               label: const Text('डोम'),
               selected: !_globe,
-              onSelected: (_) => setState(() => _globe = false),
+              onSelected: (_) => _setMode(false),
             ),
             FilterChip(
               label: const Text('ग्रिड'),
