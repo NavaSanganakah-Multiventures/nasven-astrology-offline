@@ -8,7 +8,7 @@ name: Deploy to Google Play
 #   KEYSTORE_PASSWORD                  store password
 #   KEY_ALIAS                          key alias
 #   KEY_PASSWORD                       key password
-#   GOOGLE_PLAY_SERVICE_ACCOUNT_JSON   service-account JSON with Play access
+#   PLAY_SERVICE_ACCOUNT_JSON   service-account JSON with Play access
 #
 # The app must already exist in Play Console, and the service account must be
 # invited under Users and permissions with release access.
@@ -68,14 +68,27 @@ jobs:
       - name: Check the release secrets
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          PLAY_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
         run: |
-          if [ -z "$KEYSTORE_BASE64" ]; then
-            echo "::error::KEYSTORE_BASE64 is missing. Add the upload keystore secret before deploying."
-            exit 1
-          fi
-          if [ -z "$PLAY_JSON" ]; then
-            echo "::error::GOOGLE_PLAY_SERVICE_ACCOUNT_JSON is missing. Add the Play service-account JSON secret."
+          missing=0
+          check() {
+            if [ -z "${!1}" ]; then
+              echo "::error::$1 is missing."
+              missing=1
+            else
+              echo "OK  $1 is set"
+            fi
+          }
+          check KEYSTORE_BASE64
+          check KEYSTORE_PASSWORD
+          check KEY_ALIAS
+          check KEY_PASSWORD
+          check PLAY_JSON
+          if [ "$missing" -ne 0 ]; then
+            echo "Add the missing secrets under Settings -> Secrets and variables -> Actions."
             exit 1
           fi
 
@@ -115,7 +128,7 @@ jobs:
       - name: Upload to Google Play
         uses: r0adkll/upload-google-play@v1
         with:
-          serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: com.nasven.astrology.offline
           releaseFiles: build/app/outputs/bundle/release/app-release.aab
           tracks: ${{ github.event.inputs.track || 'production' }}

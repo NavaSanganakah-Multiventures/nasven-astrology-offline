@@ -91,7 +91,7 @@ Required secrets:
 
 | Secret | Purpose |
 |---|---|
-| `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` | Play Developer API service-account JSON |
+| `PLAY_SERVICE_ACCOUNT_JSON` | Play Developer API service-account JSON |
 | `KEYSTORE_BASE64` / `KEYSTORE_PASSWORD` / `KEY_ALIAS` / `KEY_PASSWORD` | upload key |
 
 Setup:
@@ -99,7 +99,7 @@ Setup:
 1. Create the app in Play Console with package `com.nasven.astrology.offline`.
 2. Enable **Google Play Android Developer API** in Google Cloud.
 3. Create a service account, download its JSON key, and store it as
-   `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`.
+   `PLAY_SERVICE_ACCOUNT_JSON`.
 4. In Play Console → **Users and permissions**, invite the service-account
    email and grant release access to this app.
 5. The version code is automatic: `100000 + GITHUB_RUN_NUMBER`.
